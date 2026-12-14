@@ -12,14 +12,23 @@ DARKO is being built as a secure, approval-first assistant across web, Windows, 
 - Windows-only tasks run through an explicitly paired local companion.
 - Every consequential action is auditable.
 
+## Current implementation status
+- [x] Responsive command-center foundation.
+- [x] Supabase SSR browser/server clients and cookie-refresh middleware.
+- [x] Email/password sign-in and sign-up UI with PKCE callback route.
+- [x] Setup gate: dashboard stays unavailable until Supabase is configured.
+- [ ] Dedicated DARKO Supabase project, schema, and RLS policies.
+- [ ] Authenticated workspace data, AI gateway, approval queue, and activity log.
+- [ ] Cloud task runner, notifications, voice, and device companions.
+
 ## Initial roadmap
-1. Web foundation: dashboard, navigation, responsive layout.
-2. Authentication and user-owned workspace.
-3. AI chat with Bangla and English support.
-4. Approval queue and activity log.
-5. Cloud task runner and notifications.
-6. Voice interaction and live-call foundation.
-7. Windows companion, then Android companion.
+1. Finish Supabase project setup, database schema, and owner-scoped RLS.
+2. Add authenticated user profile and workspace data.
+3. Add AI chat with Bangla and English support.
+4. Add approval queue and immutable activity history.
+5. Add cloud task runner and notifications.
+6. Add voice interaction and live-call foundation.
+7. Add Windows companion, then Android companion.
 
 ## Development
 The application uses Next.js, TypeScript, and Tailwind CSS. See `.env.example` for the names of required environment variables. Never commit real credentials.
