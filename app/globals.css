@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --background: #090d18;
+  --foreground: #edf3ff;
+  --muted: #8b98b5;
+  --panel: rgba(18, 27, 47, 0.82);
+  --line: rgba(155, 177, 220, 0.14);
+  --cyan: #67e8f9;
+  --mint: #86efac;
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--background); }
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--foreground);
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(34, 211, 238, 0.12), transparent 34rem),
+    radial-gradient(ellipse at 90% 10%, rgba(139, 92, 246, 0.13), transparent 30rem),
+    var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+::selection { background: rgba(103, 232, 249, 0.25); }
