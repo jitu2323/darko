@@ -11,6 +11,7 @@ import ipaddress
 import json
 import os
 import queue
+import re
 import secrets
 import threading
 import time
@@ -38,9 +39,14 @@ def safe_https_url(value: object) -> str | None:
     parsed = urlparse(value.strip())
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
         return None
-    if parsed.port not in (None, 443):
+    try:
+        if parsed.port not in (None, 443):
+            return None
+    except ValueError:
         return None
     host = parsed.hostname.lower().rstrip(".")
+    if not re.fullmatch(r"[a-z0-9.-]{1,253}", host):
+        return None
     if host == "localhost" or host.endswith(".localhost") or host.endswith(".local"):
         return None
     try:
@@ -86,6 +92,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        if self.headers.get("Access-Control-Request-Private-Network") == "true":
+            self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Content-Length", "0")
         self.end_headers()
 
@@ -99,6 +107,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        if self.headers.get("Access-Control-Request-Private-Network") == "true":
+            self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
