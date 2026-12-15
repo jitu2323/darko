@@ -199,5 +199,6 @@ revoke all on function public.settle_job(uuid, boolean, text) from public, anon,
 grant execute on function public.enqueue_task_deadline_jobs() to service_role;
 grant execute on function public.claim_due_jobs(integer) to service_role;
 grant execute on function public.settle_job(uuid, boolean, text) to service_role;
+grant all on public.agent_jobs, public.notifications to service_role;
 
 commit;
