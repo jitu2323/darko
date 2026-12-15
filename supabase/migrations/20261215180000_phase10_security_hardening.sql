@@ -37,7 +37,7 @@ begin
     return false;
   end if;
 
-  if p_route_key not in ('chat') or p_limit < 1 or p_limit > 100 then
+  if p_route_key is null or p_route_key <> 'chat' or p_limit is null or p_limit < 1 or p_limit > 100 then
     raise exception 'Invalid rate limit parameters';
   end if;
 
