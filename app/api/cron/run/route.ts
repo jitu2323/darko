@@ -97,17 +97,28 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
-    const dueDate = new Date(task.due_date + "T00:00:00Z");
-    const today = new Date();
-    const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
-    const tomorrowUtc = new Date(todayUtc.getTime() + 24 * 60 * 60 * 1000);
-    if (dueDate > tomorrowUtc) {
+    const queuedDueDate = typeof job.payload?.due_date === "string" ? job.payload.due_date : "";
+    if (queuedDueDate && queuedDueDate !== task.due_date) {
       await supabase.rpc("settle_job", { p_job_id: job.id, p_success: true });
       completed += 1;
       continue;
     }
 
-    const overdue = dueDate < todayUtc;
+    const todayDhaka = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dhaka",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const [year, month, day] = todayDhaka.split("-").map(Number);
+    const tomorrowDhaka = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+    if (task.due_date > tomorrowDhaka) {
+      await supabase.rpc("settle_job", { p_job_id: job.id, p_success: true });
+      completed += 1;
+      continue;
+    }
+
+    const overdue = task.due_date < todayDhaka;
     const notificationType = overdue ? "task_overdue" : "task_due_soon";
     const title = overdue ? "Task overdue" : "Task due soon";
     const body = '"' + task.title + '" is ' + (overdue ? "past its due date (" : "due on ") + task.due_date + ").";
