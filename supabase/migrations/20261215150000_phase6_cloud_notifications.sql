@@ -95,7 +95,7 @@ create or replace function public.enqueue_task_deadline_jobs()
 returns integer
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, pg_temp
 as $$
 declare
   inserted_count integer;
@@ -107,7 +107,7 @@ begin
     t.organization_id,
     o.owner_id,
     'notification.task_deadline',
-    jsonb_build_object(
+    pg_catalog.jsonb_build_object(
       'task_id', t.id,
       'task_title', t.title,
       'due_date', t.due_date,
@@ -155,7 +155,7 @@ begin
 end;
 $$;
 
--- Failures retry after 2 minutes, then 4 minutes; third failure is terminal.
+-- Vercel Free invokes this worker daily; retry after one day, then two days. Third failure is terminal.
 create or replace function public.settle_job(
   p_job_id uuid,
   p_success boolean,
@@ -177,8 +177,8 @@ begin
       end,
       available_at = case
         when p_success or attempts >= max_attempts then available_at
-        when attempts = 1 then pg_catalog.now() + interval '2 minutes'
-        else pg_catalog.now() + interval '4 minutes'
+        when attempts = 1 then pg_catalog.now() + interval '1 day'
+        else pg_catalog.now() + interval '2 days'
       end,
       locked_at = null,
       last_error = case when p_success then null else left(coalesce(p_error, 'Job failed'), 1000) end,
