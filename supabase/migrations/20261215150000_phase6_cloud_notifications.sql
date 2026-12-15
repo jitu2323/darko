@@ -118,7 +118,7 @@ begin
   from public.tasks t
   join public.organizations o on o.id = t.organization_id
   where t.due_date is not null
-    and t.due_date <= current_date + 1
+    and t.due_date <= (pg_catalog.timezone('Asia/Dhaka', pg_catalog.now())::date + 1)
     and t.status <> 'done'
   on conflict (dedupe_key) do nothing;
 
