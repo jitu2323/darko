@@ -20,7 +20,7 @@ DARKO is being built as a secure, approval-first assistant across web, Windows, 
 - [x] Phase 1 SQL migration drafted and committed: profiles, organizations, activity_logs, approvals, indexes, grants, and owner-scoped RLS.
 - [x] Phase 1 database verification checklist documented.
 - [ ] Dedicated DARKO Supabase project and migration application.
-- [ ] Authenticated workspace data wired into the application.
+- [x] Authenticated profile and single-owner workspace onboarding wired to the Phase 1 schema.\n- [x] Dashboard reads the signed-in owner's workspace, pending approval count, and recent activity.\n- [x] Read-only activity history and approval queue pages.
 - [ ] AI gateway, approval execution workflow, and application-level audit logging.
 - [ ] Cloud task runner, notifications, voice, and device companions.
 
