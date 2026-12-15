@@ -104,7 +104,7 @@ export default async function Home() {
               <div className="mt-5 flex items-center gap-2 text-xs leading-5 text-slate-500"><ShieldCheck size={15} className="shrink-0" /> No client messages, publishing, purchases, or deployments are triggered here.</div>
             </section>
           </div>
-          <footer className="px-2 py-6 text-center text-[11px] text-slate-600">DARKO · Approval-first AI operations · Phase 2 foundation</footer>
+          <footer className="px-2 py-6 text-center text-[11px] text-slate-600">DARKO · Approval-first AI operations · Phase 3 approval workflow</footer>
         </section>
       </div>
     </main>
