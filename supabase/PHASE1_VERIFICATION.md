@@ -1,47 +1,51 @@
-# DARKO Phase 1–4 — Database and workflow verification
+# DARKO Phase 1–6 — Database and workflow verification
 
-This checklist is for a dedicated DARKO Supabase project only. The migration is committed but has **not** been applied to any database.
+This checklist is for a dedicated DARKO Supabase project only. The migrations are committed but have **not** been applied to any database.
 
 ## Before applying
 
 - [ ] Create or select a dedicated DARKO Supabase project.
 - [ ] Confirm the project reference and organization before linking the CLI.
 - [ ] Back up the target database if it contains data.
-- [ ] Review `migrations/20261214150000_phase1_core_foundation.sql`.
+- [ ] Review the migrations in chronological order:
+  - `migrations/20261214150000_phase1_core_foundation.sql`
+  - `migrations/20261215150000_phase6_cloud_notifications.sql`
 - [ ] Confirm no existing JITU AI or MintQA project is selected.
-- [ ] Apply the migration to the DARKO project only.
+- [ ] Apply migrations to the dedicated DARKO project only.
 
-> The current Supabase free-project limit previously blocked creation of DARKO. Do not pause, delete, or upgrade any existing project to work around that limit without explicit owner approval.
+> The Supabase Free project limit previously blocked creation of DARKO. Do not pause, delete, or upgrade any existing project to work around that limit without explicit owner approval.
 
-## Schema checks
+## Schema and RLS checks
 
-Run in the DARKO SQL Editor after applying:
+Run in the DARKO SQL Editor after applying both migrations:
 
 ```sql
-select table_name, rowsecurity
-from information_schema.tables t
-join pg_catalog.pg_class c on c.relname = t.table_name
-join pg_catalog.pg_namespace n on n.oid = c.relnamespace and n.nspname = t.table_schema
-where t.table_schema = 'public'
-  and t.table_name in (
+select c.relname as table_name, c.relrowsecurity as rls_enabled
+from pg_catalog.pg_class c
+join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public'
+  and c.relname in (
     'profiles', 'organizations', 'activity_logs', 'approvals',
-    'projects', 'tasks', 'leads', 'clients', 'proposals', 'finance_entries'
+    'projects', 'tasks', 'leads', 'clients', 'proposals', 'finance_entries',
+    'agent_jobs', 'notifications'
   )
-order by t.table_name;
+  and c.relkind = 'r'
+order by c.relname;
 ```
 
-Expected: ten rows, each with `rowsecurity = true`.
+Expected: twelve rows, all with `rls_enabled = true`.
 
-Check approval triggers:
+Check worker function permissions:
 
 ```sql
-select trigger_name, event_manipulation, event_object_table, action_timing
-from information_schema.triggers
-where trigger_schema = 'public' and event_object_table = 'approvals'
-order by trigger_name;
+select routine_name, grantee, privilege_type
+from information_schema.routine_privileges
+where routine_schema = 'public'
+  and routine_name in ('enqueue_task_deadline_jobs', 'claim_due_jobs', 'settle_job')
+order by routine_name, grantee;
 ```
 
-Expected: `approvals_stamp_decision` and `approvals_write_audit_event`.
+Expected: execution granted to `service_role`; not to `anon` or `authenticated`.
 
 ## Authenticated application tests
 
@@ -49,30 +53,45 @@ Use two separate test accounts (User A and User B) in a non-production DARKO pro
 
 - [ ] User A can create and read only User A's profile and organization.
 - [ ] User B cannot read or update User A's profile or organization.
-- [ ] User A can create and read approval requests for User A's organization.
-- [ ] User A can approve or reject a pending request from the approval page.
-- [ ] A decision creates exactly one `approval.approved` or `approval.rejected` activity event.
-- [ ] The audit event and approval decision commit or roll back together.
-- [ ] The database stamps `reviewed_at` and `reviewed_by` for the decision.
+- [ ] User A can create and decide approval requests for their own organization.
+- [ ] Each approval decision creates exactly one audit event in the same transaction.
 - [ ] User B cannot read or decide User A's approval.
 - [ ] A terminal approval cannot be changed to another status.
-- [ ] Double submission cannot create a second decision event.
 - [ ] User A can create/read/update projects, tasks, leads, clients, and proposals in their own organization.
 - [ ] User B cannot read or change User A's workspace records.
-- [ ] A task cannot reference a project in another organization.
-- [ ] A proposal cannot reference a client in another organization.
-- [ ] Finance entries can be created and read but not updated or deleted through the authenticated Data API.
-- [ ] Currency constraints reject values other than BDT in this phase.
+- [ ] Cross-organization task/project and proposal/client references are rejected.
+- [ ] Finance entries are append-only through the authenticated Data API.
 - [ ] Anonymous requests cannot read or write private workspace data.
-- [ ] Authenticated users cannot delete workspace records through the Data API.
+- [ ] User A can read their notifications and mark them as read.
+- [ ] User B cannot read or mark User A's notifications as read.
+- [ ] Authenticated users cannot create or claim agent jobs directly.
+- [ ] Authenticated users cannot invoke the service-role worker RPC functions.
+
+## Scheduled worker tests
+
+Set `SUPABASE_SERVICE_ROLE_KEY` and a random `CRON_SECRET` only in Vercel's encrypted server environment. Never expose either with a `NEXT_PUBLIC_*` prefix.
+
+- [ ] Request without `Authorization: Bearer <CRON_SECRET>` returns 401.
+- [ ] Valid secret with missing Supabase config returns a safe 503.
+- [ ] Valid cron request enqueues only incomplete tasks due today/tomorrow or overdue (Asia/Dhaka calendar).
+- [ ] Repeated daily scan does not duplicate jobs for the same task deadline.
+- [ ] Two concurrent worker invocations do not claim the same job.
+- [ ] Successful job creates one in-app notification and becomes completed.
+- [ ] Duplicate notification insert is harmless.
+- [ ] A task completed or rescheduled after enqueue is skipped safely.
+- [ ] Failed job retries after 2 minutes, then 4 minutes, and becomes failed after three total attempts.
+- [ ] Notifications are visible only to the owning account.
+- [ ] Vercel cron runs once daily at 09:00 UTC (15:00 Asia/Dhaka) on the selected plan.
 
 ## Important implementation notes
 
-- The migration does not create a profile automatically when a user signs up. The application creates the authenticated user's profile during onboarding.
-- Organizations currently use a single-owner model. Do not add team membership access until a membership table and its own RLS model are designed.
-- Activity logs are append-only for authenticated users. The approval audit trigger runs in the same database transaction as the decision; if the audit insert fails, the decision is rolled back.
-- Approval records store an action description and JSON payload. They do not execute the action. Execution belongs in a later server-side approval gateway.
-- Projects, tasks, leads, clients, proposals, and finance entries are owner-scoped. Finance is a manual BDT ledger, not bank synchronization or a full accounting system.
-- RLS and SQL grants are separate controls. The migration grants authenticated access explicitly and relies on RLS to restrict rows.
-- New Supabase projects may not expose public tables through the Data API by default. Verify Data API schema exposure if the client receives a schema-cache or relation-not-found error.
+- The initial migration does not auto-create a profile on signup; onboarding creates it.
+- Organizations currently use a single-owner model. Team membership is not implemented.
+- Activity logs are append-only for authenticated users. Approval audit events are written transactionally by the database trigger.
+- Approval records do not execute the described action.
+- Finance is a manual BDT ledger, not bank synchronization or a full accounting system.
+- Phase 6 notifications are in-app only. No email, SMS, WhatsApp, push, or external message delivery is implemented.
+- The queue currently accepts only the `notification.task_deadline` job type. The worker does not run arbitrary AI-generated code or external actions.
+- Job claiming and retry scheduling are performed by restricted SECURITY DEFINER functions callable only by `service_role`.
+- The worker needs a dedicated DARKO Supabase database and server-side secrets before it can run successfully.
 - Never put a Supabase service-role or secret key in a `NEXT_PUBLIC_*` variable or browser bundle.
