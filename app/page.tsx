@@ -100,7 +100,7 @@ export default async function Home() {
             </section>
             <section className="rounded-3xl border border-[var(--line)] bg-[var(--panel)] p-5 sm:p-6">
               <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Approval queue</h2><ShieldCheck size={18} className="text-emerald-200" /></div>
-              <div className="mt-6 grid min-h-36 place-items-center rounded-2xl border border-dashed border-slate-700 text-center"><div><CheckCircle2 className="mx-auto text-emerald-200" size={25} /><p className="mt-3 text-sm text-slate-300">{pendingCount ? `${pendingCount} request(s) awaiting review` : "Nothing needs approval"}</p><p className="mt-1 text-xs text-slate-500">Only you can approve consequential actions.</p></div></div>
+              <div className="mt-6 grid min-h-36 place-items-center rounded-2xl border border-dashed border-slate-700 text-center"><div><CheckCircle2 className="mx-auto text-emerald-200" size={25} /><p className="mt-3 text-sm text-slate-300">{approvalsError ? "Approval count unavailable" : pendingCount ? `${pendingCount} request(s) awaiting review` : "Nothing needs approval"}</p><p className="mt-1 text-xs text-slate-500">Only you can approve consequential actions.</p></div></div>
               <Link href="/approvals" className="mt-4 inline-flex text-xs text-cyan-200 hover:text-cyan-100">Review approval queue →</Link>
               <div className="mt-5 flex items-center gap-2 text-xs leading-5 text-slate-500"><ShieldCheck size={15} className="shrink-0" /> No client messages, publishing, purchases, or deployments are triggered here.</div>
             </section>
