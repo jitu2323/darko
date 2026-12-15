@@ -79,7 +79,7 @@ Set `SUPABASE_SERVICE_ROLE_KEY` and a random `CRON_SECRET` only in Vercel's encr
 - [ ] Successful job creates one in-app notification and becomes completed.
 - [ ] Duplicate notification insert is harmless.
 - [ ] A task completed or rescheduled after enqueue is skipped safely.
-- [ ] Failed job retries after 2 minutes, then 4 minutes, and becomes failed after three total attempts.
+- [ ] Failed job becomes eligible on the next daily cron run, then on the following daily run (one-day then two-day backoff), and becomes failed after three total attempts.
 - [ ] Notifications are visible only to the owning account.
 - [ ] Vercel cron runs once daily at 09:00 UTC (15:00 Asia/Dhaka) on the selected plan.
 
@@ -92,6 +92,6 @@ Set `SUPABASE_SERVICE_ROLE_KEY` and a random `CRON_SECRET` only in Vercel's encr
 - Finance is a manual BDT ledger, not bank synchronization or a full accounting system.
 - Phase 6 notifications are in-app only. No email, SMS, WhatsApp, push, or external message delivery is implemented.
 - The queue currently accepts only the `notification.task_deadline` job type. The worker does not run arbitrary AI-generated code or external actions.
-- Job claiming and retry scheduling are performed by restricted SECURITY DEFINER functions callable only by `service_role`.
+- Job claiming and retry scheduling are performed by restricted SECURITY DEFINER functions callable only by `service_role`. With Vercel Free's daily cron schedule, retries are processed on subsequent daily runs, not within minutes.
 - The worker needs a dedicated DARKO Supabase database and server-side secrets before it can run successfully.
 - Never put a Supabase service-role or secret key in a `NEXT_PUBLIC_*` variable or browser bundle.
