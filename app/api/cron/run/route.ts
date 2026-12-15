@@ -37,6 +37,11 @@ export async function GET(request: NextRequest) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const { error: cleanupError } = await supabase.rpc("cleanup_api_rate_limits");
+  if (cleanupError) {
+    return NextResponse.json({ error: "Could not clean expired rate-limit counters." }, { status: 500 });
+  }
+
   const { error: enqueueError } = await supabase.rpc("enqueue_task_deadline_jobs");
   if (enqueueError) {
     return NextResponse.json({ error: "Could not enqueue deadline reminders." }, { status: 500 });
