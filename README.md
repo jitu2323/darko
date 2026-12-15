@@ -20,6 +20,7 @@ DARKO is being built as a secure, approval-first assistant across web, Windows, 
 - [x] Phase 5 authenticated, draft-only AI gateway with DARKO CORE, Sales Agent, and Project Manager.
 - [x] Phase 6 private notifications, Dhaka-time daily deadline scan, atomic job claiming, and daily bounded retry handling (three attempts maximum).
 - [x] Phase 7 opt-in browser speech input, editable transcript, and spoken AI responses.
+- [x] Phase 8 local-only Windows companion prototype with one-time browser pairing and local console approval for a single safe action.
 - [ ] Configure the AI provider and server-side cron secrets.
 - [ ] Apply database migrations to a dedicated DARKO Supabase project.
 - [ ] Live two-account RLS, approval, workspace CRUD, and cron tests.
@@ -52,6 +53,10 @@ This phase does **not** send email, SMS, WhatsApp, or push notifications. It doe
 ## Phase 7 scope and limits
 
 The browser voice page uses the browser Speech Recognition and Speech Synthesis APIs. The microphone starts only after the user clicks Start, the transcript can be edited before sending, and the app does not store raw audio. Browser speech recognition may send audio to the browser's speech provider; this is disclosed in the UI. Voice requests use the same authenticated, draft-only AI endpoint and cannot execute external actions. Microphone behaviour and Bangla speech quality still require testing in Chrome/Edge on the user's device.
+
+## Phase 8 scope and limits
+
+The Windows companion is a Python 3 standard-library prototype that binds only to loopback. It supports one action: opening a public HTTPS URL after the owner types `YES` in the local terminal. Pairing uses a one-time six-digit code and an in-memory token; the browser holds the token only in component memory. It does not run shell commands, access files, record devices, poll cloud services, auto-start, or run in the background. The owner must test it on the ThinkPad; the browser may require Local Network Access permission. This is not yet the cloud-connected remote companion described in the long-term roadmap.
 
 ## Roadmap
 
