@@ -15,42 +15,47 @@ DARKO is being built as a secure, approval-first assistant across web, Windows, 
 ## Current implementation status
 - [x] Responsive command-center foundation and Supabase authentication UI.
 - [x] Owner-scoped onboarding and dashboard foundation.
-- [x] Activity history and approval queue.
-- [x] Phase 3 approve/reject workflow with compare-and-set updates, database-stamped reviewer/time, and transaction-bound audit events.
-- [x] Phase 4 projects, tasks, leads, clients, proposals, and manual BDT finance ledger UI/actions.
-- [x] Owner-scoped RLS policies and least-privilege grants drafted for workspace tables.
-- [x] Phase 5 agent registry (DARKO CORE, Sales Agent, Project Manager) and authenticated, draft-only AI chat gateway.
-- [ ] Configure a server-side OpenAI-compatible model endpoint, key, and model before AI chat can respond.
-- [ ] Dedicated DARKO Supabase project and migration application.
-- [ ] Live two-account RLS, approval, and workspace CRUD tests.
-- [ ] Approval execution gateway (approved actions are not executed yet).
-- [ ] Cloud task runner, notifications, voice, and device companions.
+- [x] Phase 3 approve/reject workflow with database-stamped reviewer/time and transaction-bound audit events.
+- [x] Phase 4 projects, tasks, leads, clients, proposals, and manual BDT finance ledger.
+- [x] Phase 5 authenticated, draft-only AI gateway with DARKO CORE, Sales Agent, and Project Manager.
+- [x] Phase 6 private notifications, Dhaka-time daily deadline scan, atomic job claiming, and retry handling (2 minutes, then 4 minutes; three attempts maximum).
+- [ ] Configure the AI provider and server-side cron secrets.
+- [ ] Apply database migrations to a dedicated DARKO Supabase project.
+- [ ] Live two-account RLS, approval, workspace CRUD, and cron tests.
+- [ ] Approval execution gateway; approved actions are not executed yet.
+- [ ] External email, SMS, WhatsApp, Meta, and calendar delivery integrations.
 
 ## Database setup
 
 Review:
 - `supabase/migrations/20261214150000_phase1_core_foundation.sql`
+- `supabase/migrations/20261215150000_phase6_cloud_notifications.sql`
 - `supabase/PHASE1_VERIFICATION.md`
 
-The migration is committed but has **not** been applied to a live database. It must be applied only to a dedicated DARKO Supabase project after confirming the target project. No existing JITU AI or MintQA project should be paused, deleted, or upgraded as part of this setup.
+Migrations are committed but have **not** been applied to a live database. Apply them only to a dedicated DARKO Supabase project, in order, after confirming the target project. Do not pause, delete, or upgrade JITU AI or MintQA.
 
-## AI provider setup
+## Server environment
 
-The AI chat gateway is disabled until all three server-side environment variables are configured:
-- `DARKO_LLM_BASE_URL` — HTTPS base URL for an OpenAI-compatible `/chat/completions` endpoint.
-- `DARKO_LLM_API_KEY` — provider key; server-side only.
-- `DARKO_LLM_MODEL` — provider model identifier.
+- `DARKO_LLM_BASE_URL`, `DARKO_LLM_API_KEY`, `DARKO_LLM_MODEL`: optional OpenAI-compatible AI provider configuration.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role key for the cron worker.
+- `CRON_SECRET`: long random secret used to authorize the scheduled worker.
 
-No provider call is made without these values. Chat history is currently held only in the browser session. The agents have no external tools and cannot execute actions.
+Never add these secrets to browser code, `NEXT_PUBLIC_*` variables, GitHub, or client-side settings. Configure them only in the deployment's encrypted environment-variable settings. The scheduled worker is defined in `vercel.json` and runs daily at 09:00 UTC (15:00 Asia/Dhaka).
+
+## Phase 6 scope and limits
+
+The worker scans for tasks due today/tomorrow or overdue using the Asia/Dhaka calendar date. It creates private in-app notifications. Jobs are claimed atomically and retried after 2 and 4 minutes, with a maximum of three attempts. Duplicate deadline jobs/notifications are suppressed by unique keys.
+
+This phase does **not** send email, SMS, WhatsApp, or push notifications. It does not execute AI agent actions. Vercel cron and database behaviour must be tested after the dedicated DARKO database and secrets are configured.
 
 ## Roadmap
 
-1. Dedicated DARKO Supabase project, migration, and live security verification.
+1. Dedicated DARKO Supabase project, migrations, and live security verification.
 2. Authentication and owner-scoped onboarding/dashboard.
 3. Approval workflow and transactional audit events.
-4. Projects, tasks, leads, clients, proposals, and finance workspace.
-5. AI agent framework with approval-only tool access.
-6. Cloud task runner, retries, and notifications.
+4. Business workspace.
+5. AI agent framework.
+6. Cloud task runner, retries, and in-app notifications.
 7. Browser voice interaction.
 8. Windows companion, then Android companion.
 9. GitHub, Vercel, email, calendar, and Meta integrations.
@@ -58,7 +63,7 @@ No provider call is made without these values. Chat history is currently held on
 
 ## Development
 
-The application uses Next.js, TypeScript, and Tailwind CSS. See `.env.example` for required environment variable names. Never commit real credentials.
+The application uses Next.js, TypeScript, and Tailwind CSS. See `.env.example` for environment variable names. Never commit real credentials.
 
 ## Security
 
