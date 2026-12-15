@@ -21,6 +21,7 @@ DARKO is being built as a secure, approval-first assistant across web, Windows, 
 - [x] Phase 6 private notifications, Dhaka-time daily deadline scan, atomic job claiming, and daily bounded retry handling (three attempts maximum).
 - [x] Phase 7 opt-in browser speech input, editable transcript, and spoken AI responses.
 - [x] Phase 8 local-only Windows companion prototype with one-time browser pairing and local console approval for a single safe action.
+- [x] Phase 9 integration readiness registry and dashboard for GitHub, Vercel, Google Workspace, Meta, and email.
 - [ ] Configure the AI provider and server-side cron secrets.
 - [ ] Apply database migrations to a dedicated DARKO Supabase project.
 - [ ] Live two-account RLS, approval, workspace CRUD, and cron tests.
@@ -57,6 +58,10 @@ The browser voice page uses the browser Speech Recognition and Speech Synthesis 
 ## Phase 8 scope and limits
 
 The Windows companion is a Python 3 standard-library prototype that binds only to loopback. It supports one action: opening a public HTTPS URL after the owner types `YES` in the local terminal. Pairing uses a one-time six-digit code and an in-memory token; the browser holds the token only in component memory. It does not run shell commands, access files, record devices, poll cloud services, auto-start, or run in the background. The owner must test it on the ThinkPad; the browser may require Local Network Access permission. This is not yet the cloud-connected remote companion described in the long-term roadmap.
+
+## Phase 9 scope and limits
+
+Phase 9 currently provides a readiness dashboard and environment-variable naming for the intended providers. It does not yet perform OAuth, store provider tokens, or make API calls. Provider app registration, redirect URLs, consent screens, encryption key management, and permission review are required before any provider can be connected. Credentials being present is not treated as an active connection.
 
 ## Roadmap
 
