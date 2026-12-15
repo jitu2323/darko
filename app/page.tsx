@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Activity,
+  Bell,
   Bot,
   Briefcase,
   CheckCircle2,
@@ -67,6 +68,7 @@ export default async function Home() {
             <Link className="flex items-center gap-3 rounded-xl bg-cyan-300/10 px-3 py-3 text-cyan-100 ring-1 ring-cyan-200/10" href="/"><LayoutDashboard size={17} /> Overview</Link>
             <Link className="flex items-center gap-3 rounded-xl px-3 py-3 text-slate-400 hover:bg-white/5" href="/approvals"><ShieldCheck size={17} /> Approvals</Link>
             <Link className="flex items-center gap-3 rounded-xl px-3 py-3 text-slate-400 hover:bg-white/5" href="/activity"><Activity size={17} /> Activity</Link>
+            <Link className="flex items-center gap-3 rounded-xl px-3 py-3 text-slate-400 hover:bg-white/5" href="/notifications"><Bell size={17} /> Notifications</Link>
             <div className="px-3 pt-5 text-[10px] font-semibold tracking-[0.2em] text-slate-500">BUSINESS</div>
             <Link className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-400 hover:bg-white/5" href="/projects"><Briefcase size={16} /> Projects</Link>
             <Link className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-400 hover:bg-white/5" href="/tasks"><ClipboardList size={16} /> Tasks</Link>
@@ -119,7 +121,7 @@ export default async function Home() {
               <div className="mt-5 flex items-center gap-2 text-xs leading-5 text-slate-500"><ShieldCheck size={15} className="shrink-0" /> No client messages, publishing, purchases, or deployments are triggered here.</div>
             </section>
           </div>
-          <footer className="px-2 py-6 text-center text-[11px] text-slate-600">DARKO · Approval-first AI operations · Phase 5 AI agent framework</footer>
+          <footer className="px-2 py-6 text-center text-[11px] text-slate-600">DARKO · Approval-first AI operations · Phase 6 cloud notifications</footer>
         </section>
       </div>
     </main>
