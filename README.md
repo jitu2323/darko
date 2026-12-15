@@ -18,7 +18,8 @@ DARKO is being built as a secure, approval-first assistant across web, Windows, 
 - [x] Phase 3 approve/reject workflow with database-stamped reviewer/time and transaction-bound audit events.
 - [x] Phase 4 projects, tasks, leads, clients, proposals, and manual BDT finance ledger.
 - [x] Phase 5 authenticated, draft-only AI gateway with DARKO CORE, Sales Agent, and Project Manager.
-- [x] Phase 6 private notifications, Dhaka-time daily deadline scan, atomic job claiming, and retry handling (2 minutes, then 4 minutes; three attempts maximum).
+- [x] Phase 6 private notifications, Dhaka-time daily deadline scan, atomic job claiming, and daily bounded retry handling (three attempts maximum).
+- [x] Phase 7 opt-in browser speech input, editable transcript, and spoken AI responses.
 - [ ] Configure the AI provider and server-side cron secrets.
 - [ ] Apply database migrations to a dedicated DARKO Supabase project.
 - [ ] Live two-account RLS, approval, workspace CRUD, and cron tests.
@@ -47,6 +48,10 @@ Never add these secrets to browser code, `NEXT_PUBLIC_*` variables, GitHub, or c
 The worker scans for tasks due today/tomorrow or overdue using the Asia/Dhaka calendar date. It creates private in-app notifications. Jobs are claimed atomically and retried after one day and then two days, with a maximum of three attempts. Duplicate deadline jobs/notifications are suppressed by unique keys.
 
 This phase does **not** send email, SMS, WhatsApp, or push notifications. It does not execute AI agent actions. Vercel cron and database behaviour must be tested after the dedicated DARKO database and secrets are configured.
+
+## Phase 7 scope and limits
+
+The browser voice page uses the browser Speech Recognition and Speech Synthesis APIs. The microphone starts only after the user clicks Start, the transcript can be edited before sending, and the app does not store raw audio. Browser speech recognition may send audio to the browser's speech provider; this is disclosed in the UI. Voice requests use the same authenticated, draft-only AI endpoint and cannot execute external actions. Microphone behaviour and Bangla speech quality still require testing in Chrome/Edge on the user's device.
 
 ## Roadmap
 

@@ -12,6 +12,7 @@ import {
   FileText,
   LayoutDashboard,
   MessageCircle,
+  Mic,
   ShieldCheck,
   Sparkles,
   Users,
@@ -78,6 +79,7 @@ export default async function Home() {
             <Link className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-400 hover:bg-white/5" href="/finance"><Wallet size={16} /> Finance</Link>
             <div className="px-3 pt-5 text-[10px] font-semibold tracking-[0.2em] text-slate-500">AI ASSISTANT</div>
             <Link className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-400 hover:bg-white/5" href="/chat"><MessageCircle size={16} /> DARKO AI Chat</Link>
+            <Link className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-400 hover:bg-white/5" href="/voice"><Mic size={16} /> Voice assistant</Link>
           </nav>
           <div className="mt-auto rounded-2xl border border-[var(--line)] bg-black/15 p-4">
             <div className="flex items-center gap-2 text-xs text-emerald-200"><span className="size-2 rounded-full bg-emerald-300" /> Workspace connected</div>
@@ -121,7 +123,7 @@ export default async function Home() {
               <div className="mt-5 flex items-center gap-2 text-xs leading-5 text-slate-500"><ShieldCheck size={15} className="shrink-0" /> No client messages, publishing, purchases, or deployments are triggered here.</div>
             </section>
           </div>
-          <footer className="px-2 py-6 text-center text-[11px] text-slate-600">DARKO · Approval-first AI operations · Phase 6 cloud notifications</footer>
+          <footer className="px-2 py-6 text-center text-[11px] text-slate-600">DARKO · Approval-first AI operations · Phase 7 browser voice</footer>
         </section>
       </div>
     </main>
