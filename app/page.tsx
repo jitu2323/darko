@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   ShieldCheck,
   Sparkles,
-  Workflow,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
