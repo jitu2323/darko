@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Activity, ArrowLeft } from "lucide-react";
@@ -6,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export default async function ActivityPage() {
+  if (!isSupabaseConfigured()) redirect("/setup");
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getClaims();
   if (authError || !auth?.claims?.sub) redirect("/login");
