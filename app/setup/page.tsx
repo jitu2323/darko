@@ -11,7 +11,7 @@ export default function SetupPage() {
         <p className="mt-3 text-sm leading-6 text-slate-400">DARKO needs its own Supabase project before account registration, private data, and approval records can be enabled. Existing JITU AI and MintQA projects are not used.</p>
         <div className="mt-7 rounded-2xl border border-[var(--line)] bg-black/20 p-5">
           <div className="text-sm font-medium">Configuration status</div>
-          <div className="mt-2 text-sm ${configured ? "text-emerald-200" : "text-amber-200"}">{configured ? "Supabase environment variables detected" : "Waiting for Supabase project URL and publishable key"}</div>
+          <div className={configured ? "mt-2 text-sm text-emerald-200" : "mt-2 text-sm text-amber-200"}>{configured ? "Supabase environment variables detected" : "Waiting for Supabase project URL and publishable key"}</div>
           <pre className="mt-4 overflow-x-auto rounded-xl bg-black/30 p-4 text-xs leading-6 text-slate-300">NEXT_PUBLIC_SUPABASE_URL=...{"\n"}NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...</pre>
         </div>
         <p className="mt-5 text-xs leading-5 text-slate-500">Add these values to your local .env.local file and your hosting provider’s environment settings. Never add a service-role or secret key to NEXT_PUBLIC variables or commit credentials to GitHub.</p>
