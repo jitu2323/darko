@@ -1,12 +1,12 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bot, LoaderCircle, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -65,5 +65,13 @@ export default function LoginPage() {
         <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-slate-500"><ShieldCheck size={14} /> Private workspace · Secure session cookies</div>
       </section>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<main className="grid min-h-screen place-items-center px-4 py-10 text-sm text-slate-400">Loading secure sign-in…</main>}>
+      <LoginForm />
+    </Suspense>
   );
 }
