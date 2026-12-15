@@ -260,4 +260,195 @@ grant update (status) on public.approvals to authenticated;
 -- service_role is intentionally not granted here; trusted server-side operations
 -- use the platform's service role only when a later feature explicitly requires it.
 
+
+-- Phase 4: owner-scoped business workspace modules.
+create table if not exists public.projects (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  name text not null check (char_length(btrim(name)) between 2 and 160),
+  description text check (description is null or char_length(description) <= 4000),
+  status text not null default 'active' check (status in ('active', 'on_hold', 'completed', 'archived')),
+  due_date date,
+  budget_amount numeric(12,2) check (budget_amount is null or budget_amount >= 0),
+  currency text not null default 'BDT' check (currency = 'BDT'),
+  created_by uuid not null references auth.users(id) default auth.uid(),
+  created_at timestamptz not null default pg_catalog.now(),
+  updated_at timestamptz not null default pg_catalog.now(),
+  unique (id, organization_id)
+);
+
+create table if not exists public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  project_id uuid,
+  title text not null check (char_length(btrim(title)) between 2 and 180),
+  description text check (description is null or char_length(description) <= 4000),
+  status text not null default 'todo' check (status in ('todo', 'in_progress', 'blocked', 'done')),
+  priority text not null default 'medium' check (priority in ('low', 'medium', 'high', 'urgent')),
+  due_date date,
+  created_by uuid not null references auth.users(id) default auth.uid(),
+  created_at timestamptz not null default pg_catalog.now(),
+  updated_at timestamptz not null default pg_catalog.now(),
+  foreign key (project_id, organization_id) references public.projects(id, organization_id) on delete restrict
+);
+
+create table if not exists public.leads (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  name text not null check (char_length(btrim(name)) between 2 and 160),
+  company text check (company is null or char_length(company) <= 160),
+  email text check (email is null or char_length(email) <= 254),
+  phone text check (phone is null or char_length(phone) <= 40),
+  source text check (source is null or char_length(source) <= 100),
+  status text not null default 'new' check (status in ('new', 'contacted', 'qualified', 'proposal', 'won', 'lost')),
+  estimated_value numeric(12,2) check (estimated_value is null or estimated_value >= 0),
+  currency text not null default 'BDT' check (currency = 'BDT'),
+  notes text check (notes is null or char_length(notes) <= 4000),
+  created_by uuid not null references auth.users(id) default auth.uid(),
+  created_at timestamptz not null default pg_catalog.now(),
+  updated_at timestamptz not null default pg_catalog.now()
+);
+
+create table if not exists public.clients (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  name text not null check (char_length(btrim(name)) between 2 and 160),
+  company text check (company is null or char_length(company) <= 160),
+  email text check (email is null or char_length(email) <= 254),
+  phone text check (phone is null or char_length(phone) <= 40),
+  status text not null default 'active' check (status in ('active', 'inactive')),
+  notes text check (notes is null or char_length(notes) <= 4000),
+  created_by uuid not null references auth.users(id) default auth.uid(),
+  created_at timestamptz not null default pg_catalog.now(),
+  updated_at timestamptz not null default pg_catalog.now(),
+  unique (id, organization_id)
+);
+
+create table if not exists public.proposals (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  client_id uuid,
+  title text not null check (char_length(btrim(title)) between 2 and 180),
+  details text check (details is null or char_length(details) <= 6000),
+  amount numeric(12,2) not null check (amount > 0),
+  currency text not null default 'BDT' check (currency = 'BDT'),
+  status text not null default 'draft' check (status in ('draft', 'sent', 'accepted', 'rejected', 'expired')),
+  valid_until date,
+  created_by uuid not null references auth.users(id) default auth.uid(),
+  created_at timestamptz not null default pg_catalog.now(),
+  updated_at timestamptz not null default pg_catalog.now(),
+  foreign key (client_id, organization_id) references public.clients(id, organization_id) on delete restrict
+);
+
+create table if not exists public.finance_entries (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  entry_type text not null check (entry_type in ('income', 'expense')),
+  category text not null check (char_length(btrim(category)) between 2 and 80),
+  amount numeric(12,2) not null check (amount > 0),
+  currency text not null default 'BDT' check (currency = 'BDT'),
+  description text check (description is null or char_length(description) <= 1000),
+  occurred_on date not null default current_date,
+  created_by uuid not null references auth.users(id) default auth.uid(),
+  created_at timestamptz not null default pg_catalog.now()
+);
+
+create index if not exists projects_org_status_created_idx on public.projects(organization_id, status, created_at desc);
+create index if not exists tasks_org_status_due_idx on public.tasks(organization_id, status, due_date);
+create index if not exists tasks_project_idx on public.tasks(project_id) where project_id is not null;
+create index if not exists leads_org_status_created_idx on public.leads(organization_id, status, created_at desc);
+create index if not exists clients_org_created_idx on public.clients(organization_id, created_at desc);
+create index if not exists proposals_org_status_created_idx on public.proposals(organization_id, status, created_at desc);
+create index if not exists finance_org_date_idx on public.finance_entries(organization_id, occurred_on desc);
+
+drop trigger if exists projects_set_updated_at on public.projects;
+create trigger projects_set_updated_at before update on public.projects for each row execute function public.set_updated_at();
+drop trigger if exists tasks_set_updated_at on public.tasks;
+create trigger tasks_set_updated_at before update on public.tasks for each row execute function public.set_updated_at();
+drop trigger if exists leads_set_updated_at on public.leads;
+create trigger leads_set_updated_at before update on public.leads for each row execute function public.set_updated_at();
+drop trigger if exists clients_set_updated_at on public.clients;
+create trigger clients_set_updated_at before update on public.clients for each row execute function public.set_updated_at();
+drop trigger if exists proposals_set_updated_at on public.proposals;
+create trigger proposals_set_updated_at before update on public.proposals for each row execute function public.set_updated_at();
+
+alter table public.projects enable row level security;
+alter table public.tasks enable row level security;
+alter table public.leads enable row level security;
+alter table public.clients enable row level security;
+alter table public.proposals enable row level security;
+alter table public.finance_entries enable row level security;
+
+create policy projects_select_owner on public.projects for select to authenticated
+using (exists (select 1 from public.organizations o where o.id = projects.organization_id and o.owner_id = (select auth.uid())));
+create policy projects_insert_owner on public.projects for insert to authenticated
+with check (created_by = (select auth.uid()) and exists (select 1 from public.organizations o where o.id = projects.organization_id and o.owner_id = (select auth.uid())));
+create policy projects_update_owner on public.projects for update to authenticated
+using (exists (select 1 from public.organizations o where o.id = projects.organization_id and o.owner_id = (select auth.uid())))
+with check (exists (select 1 from public.organizations o where o.id = projects.organization_id and o.owner_id = (select auth.uid())));
+
+create policy tasks_select_owner on public.tasks for select to authenticated
+using (exists (select 1 from public.organizations o where o.id = tasks.organization_id and o.owner_id = (select auth.uid())));
+create policy tasks_insert_owner on public.tasks for insert to authenticated
+with check (
+  created_by = (select auth.uid())
+  and exists (select 1 from public.organizations o where o.id = tasks.organization_id and o.owner_id = (select auth.uid()))
+  and (project_id is null or exists (select 1 from public.projects p where p.id = tasks.project_id and p.organization_id = tasks.organization_id))
+);
+create policy tasks_update_owner on public.tasks for update to authenticated
+using (exists (select 1 from public.organizations o where o.id = tasks.organization_id and o.owner_id = (select auth.uid())))
+with check (
+  exists (select 1 from public.organizations o where o.id = tasks.organization_id and o.owner_id = (select auth.uid()))
+  and (project_id is null or exists (select 1 from public.projects p where p.id = tasks.project_id and p.organization_id = tasks.organization_id))
+);
+
+create policy leads_select_owner on public.leads for select to authenticated
+using (exists (select 1 from public.organizations o where o.id = leads.organization_id and o.owner_id = (select auth.uid())));
+create policy leads_insert_owner on public.leads for insert to authenticated
+with check (created_by = (select auth.uid()) and exists (select 1 from public.organizations o where o.id = leads.organization_id and o.owner_id = (select auth.uid())));
+create policy leads_update_owner on public.leads for update to authenticated
+using (exists (select 1 from public.organizations o where o.id = leads.organization_id and o.owner_id = (select auth.uid())))
+with check (exists (select 1 from public.organizations o where o.id = leads.organization_id and o.owner_id = (select auth.uid())));
+
+create policy clients_select_owner on public.clients for select to authenticated
+using (exists (select 1 from public.organizations o where o.id = clients.organization_id and o.owner_id = (select auth.uid())));
+create policy clients_insert_owner on public.clients for insert to authenticated
+with check (created_by = (select auth.uid()) and exists (select 1 from public.organizations o where o.id = clients.organization_id and o.owner_id = (select auth.uid())));
+create policy clients_update_owner on public.clients for update to authenticated
+using (exists (select 1 from public.organizations o where o.id = clients.organization_id and o.owner_id = (select auth.uid())))
+with check (exists (select 1 from public.organizations o where o.id = clients.organization_id and o.owner_id = (select auth.uid())));
+
+create policy proposals_select_owner on public.proposals for select to authenticated
+using (exists (select 1 from public.organizations o where o.id = proposals.organization_id and o.owner_id = (select auth.uid())));
+create policy proposals_insert_owner on public.proposals for insert to authenticated
+with check (
+  created_by = (select auth.uid())
+  and exists (select 1 from public.organizations o where o.id = proposals.organization_id and o.owner_id = (select auth.uid()))
+  and (client_id is null or exists (select 1 from public.clients c where c.id = proposals.client_id and c.organization_id = proposals.organization_id))
+);
+create policy proposals_update_owner on public.proposals for update to authenticated
+using (exists (select 1 from public.organizations o where o.id = proposals.organization_id and o.owner_id = (select auth.uid())))
+with check (
+  exists (select 1 from public.organizations o where o.id = proposals.organization_id and o.owner_id = (select auth.uid()))
+  and (client_id is null or exists (select 1 from public.clients c where c.id = proposals.client_id and c.organization_id = proposals.organization_id))
+);
+
+create policy finance_entries_select_owner on public.finance_entries for select to authenticated
+using (exists (select 1 from public.organizations o where o.id = finance_entries.organization_id and o.owner_id = (select auth.uid())));
+create policy finance_entries_insert_owner on public.finance_entries for insert to authenticated
+with check (created_by = (select auth.uid()) and exists (select 1 from public.organizations o where o.id = finance_entries.organization_id and o.owner_id = (select auth.uid())));
+
+grant select on public.projects, public.tasks, public.leads, public.clients, public.proposals, public.finance_entries to authenticated;
+grant insert (organization_id, name, description, status, due_date, budget_amount, currency, created_by) on public.projects to authenticated;
+grant update (name, description, status, due_date, budget_amount) on public.projects to authenticated;
+grant insert (organization_id, project_id, title, description, status, priority, due_date, created_by) on public.tasks to authenticated;
+grant update (project_id, title, description, status, priority, due_date) on public.tasks to authenticated;
+grant insert (organization_id, name, company, email, phone, source, status, estimated_value, currency, notes, created_by) on public.leads to authenticated;
+grant update (name, company, email, phone, source, status, estimated_value, notes) on public.leads to authenticated;
+grant insert (organization_id, name, company, email, phone, status, notes, created_by) on public.clients to authenticated;
+grant update (name, company, email, phone, status, notes) on public.clients to authenticated;
+grant insert (organization_id, client_id, title, details, amount, currency, status, valid_until, created_by) on public.proposals to authenticated;
+grant update (client_id, title, details, amount, status, valid_until) on public.proposals to authenticated;
+grant insert (organization_id, entry_type, category, amount, currency, description, occurred_on, created_by) on public.finance_entries to authenticated;
+
 commit;

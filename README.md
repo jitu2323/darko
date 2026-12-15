@@ -13,20 +13,16 @@ DARKO is being built as a secure, approval-first assistant across web, Windows, 
 - Every consequential action is auditable.
 
 ## Current implementation status
-- [x] Responsive command-center foundation.
-- [x] Supabase SSR browser/server clients and cookie-refresh middleware.
-- [x] Email/password sign-in and sign-up UI with PKCE callback route.
-- [x] Setup gate: dashboard stays unavailable until Supabase is configured.
-- [x] Phase 1 SQL migration drafted: profiles, organizations, activity_logs, approvals, indexes, grants, and owner-scoped RLS.
-- [x] Phase 1 database verification checklist documented.
-- [x] Authenticated profile and single-owner workspace onboarding wired to the Phase 1 schema.
-- [x] Dashboard reads the signed-in owner's workspace, pending approval count, and recent activity.
-- [x] Read-only activity history page.
-- [x] Phase 3 approval decisions: owner-scoped approve/reject, compare-and-set update, database-stamped reviewer/time, and transaction-bound audit event.
+- [x] Responsive command-center foundation and Supabase authentication UI.
+- [x] Owner-scoped onboarding and dashboard foundation.
+- [x] Activity history and approval queue.
+- [x] Phase 3 approve/reject workflow with compare-and-set updates, database-stamped reviewer/time, and transaction-bound audit events.
+- [x] Phase 4 projects, tasks, leads, clients, proposals, and manual BDT finance ledger UI/actions.
+- [x] Owner-scoped RLS policies and least-privilege grants drafted for all workspace tables.
 - [ ] Dedicated DARKO Supabase project and migration application.
-- [ ] Live two-account RLS and approval workflow tests.
+- [ ] Live two-account RLS, approval, and workspace CRUD tests.
 - [ ] AI gateway and approval execution gateway (approved actions are not executed yet).
-- [ ] Workspace modules, cloud task runner, notifications, voice, and device companions.
+- [ ] Cloud task runner, notifications, voice, and device companions.
 
 ## Database setup
 
