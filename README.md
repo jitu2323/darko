@@ -44,7 +44,7 @@ Never add these secrets to browser code, `NEXT_PUBLIC_*` variables, GitHub, or c
 
 ## Phase 6 scope and limits
 
-The worker scans for tasks due today/tomorrow or overdue using the Asia/Dhaka calendar date. It creates private in-app notifications. Jobs are claimed atomically and retried after 2 and 4 minutes, with a maximum of three attempts. Duplicate deadline jobs/notifications are suppressed by unique keys.
+The worker scans for tasks due today/tomorrow or overdue using the Asia/Dhaka calendar date. It creates private in-app notifications. Jobs are claimed atomically and retried after one day and then two days, with a maximum of three attempts. Duplicate deadline jobs/notifications are suppressed by unique keys.
 
 This phase does **not** send email, SMS, WhatsApp, or push notifications. It does not execute AI agent actions. Vercel cron and database behaviour must be tested after the dedicated DARKO database and secrets are configured.
 
