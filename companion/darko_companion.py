@@ -117,7 +117,16 @@ def op_git_status(cfg: dict, p: dict) -> dict:
         raise ValueError("not a folder")
 
     def run(args: list[str]) -> str:
-        r = subprocess.run(["git", "-C", d, *args], capture_output=True, text=True, timeout=15, shell=False)
+        # Never allow repository/system config to launch an fsmonitor helper or use ambient config.
+        env = os.environ.copy()
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
+        env["GIT_CONFIG_GLOBAL"] = os.devnull
+        env["GIT_OPTIONAL_LOCKS"] = "0"
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        r = subprocess.run(
+            ["git", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-C", d, *args],
+            capture_output=True, text=True, timeout=15, shell=False, env=env,
+        )
         return (r.stdout if r.returncode == 0 else r.stderr).strip()[:MAX_OUT]
 
     try:
