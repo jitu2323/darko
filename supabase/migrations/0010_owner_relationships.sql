@@ -92,3 +92,6 @@ create index if not exists tasks_project_id_idx on public.tasks(project_id) wher
 create index if not exists proposals_client_id_idx on public.proposals(client_id) where client_id is not null;
 create index if not exists proposals_lead_id_idx on public.proposals(lead_id) where lead_id is not null;
 create index if not exists transactions_project_id_idx on public.transactions(project_id) where project_id is not null;
+
+-- Keep the trigger-only SECURITY DEFINER function out of the Data API immediately.
+revoke all on function public.enforce_owner_relationships() from PUBLIC, anon, authenticated, service_role;
