@@ -124,7 +124,7 @@ def op_git_status(cfg: dict, p: dict) -> dict:
         env["GIT_OPTIONAL_LOCKS"] = "0"
         env["GIT_TERMINAL_PROMPT"] = "0"
         r = subprocess.run(
-            ["git", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-C", d, *args],
+            ["git", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "log.showSignature=false", "-C", d, *args],
             capture_output=True, text=True, timeout=15, shell=False, env=env,
         )
         return (r.stdout if r.returncode == 0 else r.stderr).strip()[:MAX_OUT]
