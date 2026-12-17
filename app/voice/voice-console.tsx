@@ -145,7 +145,7 @@ export default function VoiceConsole() {
         </div>
       </div>
       <div className="border-t border-[var(--line)] bg-black/10 p-4 text-[11px] leading-5 text-slate-500">
-        Privacy: DARKO does not record or store microphone audio. Browser speech recognition may process audio through the browser's speech provider. Review the transcript before sending; sent text is processed by the configured AI provider. This feature performs no external actions.
+        Privacy: DARKO does not record or store microphone audio. Browser speech recognition may process audio through the browser&apos;s speech provider. Review the transcript before sending; sent text is processed by the configured AI provider. This feature performs no external actions.
       </div>
     </section>
   );
