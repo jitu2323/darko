@@ -14,6 +14,7 @@ Run these checks only against a dedicated DARKO Supabase project after applying 
 8. 0008_integrations_marketing.sql
 9. 0009_rate_limits.sql
 10. 0010_owner_relationships.sql
+11. 0011_restrict_trigger_function_execution.sql
 
 Stop on the first SQL error. Do not skip a migration or rerun a partially applied file without inspecting the database state.
 
