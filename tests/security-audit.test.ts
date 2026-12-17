@@ -79,7 +79,7 @@ test("no hard-coded secrets in source", () => {
 
 test("privileged SECURITY DEFINER functions are not exposed as public RPCs", () => {
   const dir = join(ROOT, "supabase/migrations");
-  const sql = readdirSync(dir).filter((n) => n.endsWith(".sql")).map((n) => readFileSync(join(dir, n), "utf8")).join("\\n");
+  const sql = readdirSync(dir).filter((n) => n.endsWith(".sql")).map((n) => readFileSync(join(dir, n), "utf8")).join("\n");
   for (const fn of [
     "handle_new_user", "approvals_log", "approvals_log_request",
     "claim_due_jobs", "device_tasks_release", "content_drafts_sync",
