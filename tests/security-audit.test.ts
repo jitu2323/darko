@@ -100,5 +100,5 @@ test("owner-linked records have database-enforced same-owner relationships", () 
   ]) {
     assert.ok(sql.includes(trigger), `${trigger} must exist`);
   }
-  assert.match(sql, /revoke all on function public\\.enforce_owner_relationships\\(\\)/i);
+  assert.match(sql, /revoke all on function public\.enforce_owner_relationships\(\)/i);
 });
