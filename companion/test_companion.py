@@ -74,5 +74,23 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(c.check_server("https://darko.example.com"), "https://darko.example.com")
 
 
+
+    @patch("darko_companion.subprocess.run")
+    def test_git_status_disables_external_helpers_and_ambient_config(self, run):
+        run.return_value = subprocess.CompletedProcess(args=["git"], returncode=0, stdout="", stderr="")
+        c.op_git_status(self.cfg, {"path": self.root})
+        self.assertEqual(run.call_count, 2)
+        for call in run.call_args_list:
+            command = call.args[0]
+            self.assertIn("core.fsmonitor=false", command)
+            self.assertIn("core.untrackedCache=false", command)
+            self.assertIn("log.showSignature=false", command)
+            self.assertFalse(call.kwargs["shell"])
+            env = call.kwargs["env"]
+            self.assertEqual(env["GIT_CONFIG_NOSYSTEM"], "1")
+            self.assertEqual(env["GIT_CONFIG_GLOBAL"], os.devnull)
+            self.assertEqual(env["GIT_OPTIONAL_LOCKS"], "0")
+            self.assertEqual(env["GIT_TERMINAL_PROMPT"], "0")
+
 if __name__ == "__main__":
     unittest.main()
