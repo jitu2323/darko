@@ -2,9 +2,9 @@ name: DARKO CI
 
 on:
   pull_request:
-    branches: ["main", "phase-1-to-10-consolidated-20261217"]
   push:
-    branches: ["main", "phase-1-to-10-consolidated-20261217"]
+    branches:
+      - "**"
 
 permissions:
   contents: read
