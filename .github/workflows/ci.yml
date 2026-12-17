@@ -1,0 +1,50 @@
+name: DARKO CI
+
+on:
+  pull_request:
+    branches: ["main", "phase-1-to-10-consolidated-20261217"]
+  push:
+    branches: ["main", "phase-1-to-10-consolidated-20261217"]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web lint, typecheck, tests and production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Run full check
+        run: npm run check
+
+  windows-companion:
+    name: Windows companion tests and installer syntax
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run companion tests
+        run: python -m unittest discover -s companion -p "test_*.py"
+      - name: Validate PowerShell installer syntax
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "companion/install.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            exit 1
+          }
