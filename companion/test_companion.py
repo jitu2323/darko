@@ -1,4 +1,5 @@
-import os, sys, tempfile, unittest
+import os, sys, tempfile, unittest, subprocess
+from unittest.mock import patch
 sys.path.insert(0, os.path.dirname(__file__))
 import darko_companion as c
 
