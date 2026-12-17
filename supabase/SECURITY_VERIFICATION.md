@@ -15,6 +15,7 @@ Run these checks only against a dedicated DARKO Supabase project after applying 
 9. 0009_rate_limits.sql
 10. 0010_owner_relationships.sql
 11. 0011_restrict_trigger_function_execution.sql
+12. 0012_bind_device_write_approval.sql
 
 Stop on the first SQL error. Do not skip a migration or rerun a partially applied file without inspecting the database state.
 
@@ -67,6 +68,7 @@ Use two disposable test accounts, A and B. Never use real customer records.
 - A decided approval cannot be changed a second time.
 - A write_file task without an approval must fail.
 - A write_file task with a pending approval must remain awaiting_approval.
+- A pending approval for a different device, path, or payload must not release a write_file task.
 - Approving that request must release exactly its linked task to queued; rejecting it must set the linked task to rejected.
 - A revoked device must not authenticate or receive tasks.
 - Pairing codes must be single-use and expire after 10 minutes.
