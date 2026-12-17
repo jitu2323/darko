@@ -1,5 +1,8 @@
 # DARKO Phase 1 — Database verification
 
+> **Note:** the draft migration this checklist refers to was moved to `supabase/archive/` (see its README). The schema to apply is now `migrations/0001` to `0009`, in order. The checks below target the four original tables and still work for `profiles`, `activity_logs` and `approvals`; `organizations` is not part of the current schema. Full steps: `docs/DEPLOY.md`.
+
+
 This checklist is for the dedicated DARKO Supabase project only. The migration has **not** been applied to any database by committing these files.
 
 ## Before applying
