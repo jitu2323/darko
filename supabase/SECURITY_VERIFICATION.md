@@ -1,6 +1,6 @@
 # DARKO database security verification
 
-Run these checks only against a dedicated DARKO Supabase project after applying migrations 0001 through 0010 in order. Do not run them against JITU AI or MintQA.
+Run these checks only against a dedicated DARKO Supabase project after applying migrations 0001 through 0012 in order. Do not run them against JITU AI or MintQA.
 
 ## Migration order
 
