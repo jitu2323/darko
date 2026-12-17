@@ -76,3 +76,29 @@ test("security headers are configured", () => {
 test("no hard-coded secrets in source", () => {
   for (const f of files) assert.doesNotMatch(read(f), /(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{30,})/, rel(f));
 });
+
+test("privileged SECURITY DEFINER functions are not exposed as public RPCs", () => {
+  const dir = join(ROOT, "supabase/migrations");
+  const sql = readdirSync(dir).filter((n) => n.endsWith(".sql")).map((n) => readFileSync(join(dir, n), "utf8")).join("\\n");
+  for (const fn of [
+    "handle_new_user", "approvals_log", "approvals_log_request",
+    "claim_due_jobs", "device_tasks_release", "content_drafts_sync",
+    "check_rate_limit", "enforce_owner_relationships",
+  ]) {
+    assert.match(sql, new RegExp(`revoke all on function public\\.${fn}\\(`, "i"), `${fn} must have an explicit execute revoke`);
+  }
+});
+
+test("owner-linked records have database-enforced same-owner relationships", () => {
+  const sql = readFileSync(join(ROOT, "supabase/migrations/0010_owner_relationships.sql"), "utf8");
+  for (const trigger of [
+    "tasks_owner_relationships_trg",
+    "proposals_owner_relationships_trg",
+    "transactions_owner_relationships_trg",
+    "messages_owner_relationships_trg",
+    "device_tasks_owner_relationships_trg",
+  ]) {
+    assert.ok(sql.includes(trigger), `${trigger} must exist`);
+  }
+  assert.match(sql, /revoke all on function public\\.enforce_owner_relationships\\(\\)/i);
+});
