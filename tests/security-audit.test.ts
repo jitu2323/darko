@@ -102,3 +102,16 @@ test("owner-linked records have database-enforced same-owner relationships", () 
   }
   assert.match(sql, /revoke all on function public\.enforce_owner_relationships\(\)/i);
 });
+
+
+test("write_file approvals are bound to the exact device, path and payload", () => {
+  const sql = readFileSync(join(ROOT, "supabase/migrations/0012_bind_device_write_approval.sql"), "utf8");
+  for (const required of [
+    "a.owner_id = new.owner_id",
+    "a.status = 'pending'",
+    "a.action = 'Write a file on ' || d.name",
+    "a.target_resource = d.name || ': ' || (new.params ->> 'path')",
+    "a.payload = jsonb_build_object('op', new.op, 'params', new.params)",
+    "read-only device tasks must not reference an approval",
+  ]) assert.ok(sql.includes(required), required);
+});
