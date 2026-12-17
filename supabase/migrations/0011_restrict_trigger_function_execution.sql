@@ -6,6 +6,9 @@ revoke all on function public.approvals_log_request() from PUBLIC, anon, authent
 revoke all on function public.device_tasks_release() from PUBLIC, anon, authenticated, service_role;
 revoke all on function public.content_drafts_sync() from PUBLIC, anon, authenticated, service_role;
 revoke all on function public.enforce_owner_relationships() from PUBLIC, anon, authenticated, service_role;
+revoke all on function public.approvals_guard() from PUBLIC, anon, authenticated, service_role;
+revoke all on function public.memory_guard() from PUBLIC, anon, authenticated, service_role;
+revoke all on function public.device_tasks_guard() from PUBLIC, anon, authenticated, service_role;
 
 -- New functions created by the migration owner must be explicitly granted when they are intended
 -- to be callable through the Data API. Existing RPCs that need access already have explicit grants.
