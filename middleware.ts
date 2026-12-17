@@ -27,7 +27,10 @@ export async function middleware(request: NextRequest) {
   const isPublicRoute =
     request.nextUrl.pathname.startsWith("/login") ||
     request.nextUrl.pathname.startsWith("/setup") ||
-    request.nextUrl.pathname.startsWith("/auth");
+    request.nextUrl.pathname.startsWith("/auth") ||
+    request.nextUrl.pathname.startsWith("/api/cron/") || // protected by CRON_SECRET inside the route
+    request.nextUrl.pathname.startsWith("/api/companion/") || // pairing code / device bearer token checked inside each route
+    request.nextUrl.pathname === "/api/health";
 
   if ((error || !data?.claims) && !isPublicRoute) {
     const destination = request.nextUrl.clone();
