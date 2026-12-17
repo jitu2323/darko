@@ -28,6 +28,20 @@ export async function POST(request: NextRequest) {
     }, { status: 503 });
   }
 
+  const { data: withinLimit, error: rateLimitError } = await supabase.rpc("consume_api_rate_limit", {
+    p_route_key: "chat",
+    p_limit: 20,
+  });
+  if (rateLimitError) {
+    return NextResponse.json({ error: "Rate-limit service is unavailable. Apply the Phase 10 security migration." }, { status: 503 });
+  }
+  if (withinLimit !== true) {
+    return NextResponse.json({ error: "Rate limit reached. Try again in the next minute." }, {
+      status: 429,
+      headers: { "Retry-After": "60" },
+    });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

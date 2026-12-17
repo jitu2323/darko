@@ -22,6 +22,7 @@ DARKO is being built as a secure, approval-first assistant across web, Windows, 
 - [x] Phase 7 opt-in browser speech input, editable transcript, and spoken AI responses.
 - [x] Phase 8 local-only Windows companion prototype with one-time browser pairing and local console approval for a single safe action.
 - [x] Phase 9 integration readiness registry and dashboard for GitHub, Vercel, Google Workspace, Meta, and email.
+- [x] Phase 10 baseline security headers, database-backed per-user AI chat rate limits, and scheduled counter cleanup.
 - [ ] Configure the AI provider and server-side cron secrets.
 - [ ] Apply database migrations to a dedicated DARKO Supabase project.
 - [ ] Live two-account RLS, approval, workspace CRUD, and cron tests.
@@ -33,9 +34,10 @@ DARKO is being built as a secure, approval-first assistant across web, Windows, 
 Review:
 - `supabase/migrations/20261214150000_phase1_core_foundation.sql`
 - `supabase/migrations/20261215150000_phase6_cloud_notifications.sql`
+- `supabase/migrations/20261215180000_phase10_security_hardening.sql`
 - `supabase/PHASE1_VERIFICATION.md`
 
-Migrations are committed but have **not** been applied to a live database. Apply them only to a dedicated DARKO Supabase project, in order, after confirming the target project. Do not pause, delete, or upgrade JITU AI or MintQA.
+Migrations are committed but have **not** been applied to a live database. Apply them only to a dedicated DARKO Supabase project, in chronological order, after confirming the target project. Do not pause, delete, or upgrade JITU AI or MintQA.
 
 ## Server environment
 
@@ -43,7 +45,7 @@ Migrations are committed but have **not** been applied to a live database. Apply
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role key for the cron worker.
 - `CRON_SECRET`: long random secret used to authorize the scheduled worker.
 
-Never add these secrets to browser code, `NEXT_PUBLIC_*` variables, GitHub, or client-side settings. Configure them only in the deployment's encrypted environment-variable settings. The scheduled worker is defined in `vercel.json` and runs daily at 09:00 UTC (15:00 Asia/Dhaka).
+Never add these secrets to browser code, `NEXT_PUBLIC_*` variables, GitHub, or client-side settings. Configure them only in the deployment's encrypted environment-variable settings. The scheduled worker is defined in `vercel.json` for 09:00 UTC (15:00 Asia/Dhaka). Vercel Cron runs only on a Production deployment; this schedule is not active until an approved production deployment is made. Preview deployments do not run the scheduled job.
 
 ## Phase 6 scope and limits
 
@@ -62,6 +64,10 @@ The Windows companion is a Python 3 standard-library prototype that binds only t
 ## Phase 9 scope and limits
 
 Phase 9 currently provides a readiness dashboard and environment-variable naming for the intended providers. It does not yet perform OAuth, store provider tokens, or make API calls. Provider app registration, redirect URLs, consent screens, encryption key management, and permission review are required before any provider can be connected. Credentials being present is not treated as an active connection.
+
+## Phase 10 scope and limits
+
+The app now sets baseline security response headers and the AI chat endpoint uses a per-user, per-minute database rate limit (20 requests/minute). The limit fails closed if the Phase 10 migration is not installed. Old rate-limit counters are removed by the scheduled worker. These controls do not replace a full penetration test, provider-specific OAuth review, secret rotation, backups, or live two-account RLS tests.
 
 ## Roadmap
 
