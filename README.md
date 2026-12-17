@@ -52,7 +52,7 @@ A READY Vercel preview only confirms that Vercel produced a deployment. It does 
 
 ## Database
 
-Migrations are in supabase/migrations/. They are committed but have not been applied to a live DARKO database. Review them in order, starting at 0001_foundation.sql. Do not run them against JITU AI or MintQA.
+Migrations are in supabase/migrations/. They are committed but have not been applied to a live DARKO database. Review them in order, starting at 0001_foundation.sql and ending at 0010_owner_relationships.sql. Do not run them against JITU AI or MintQA.
 
 Required environment variable names are listed in .env.example. Configure them in Vercel or a local .env.local file. The service-role key, AI key, cron secret and integration-encryption key are server-only.
 
