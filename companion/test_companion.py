@@ -48,6 +48,7 @@ class CompanionTests(unittest.TestCase):
         self.cfg["enabled_ops"].append("write_file")
         r = c.execute({"op": "write_file", "params": {"path": self.f, "content": "new"}}, self.cfg)
         self.assertEqual(open(self.f).read(), "new")
+        self.assertTrue(r["backup"].startswith(self.f + ".darko."))
         self.assertEqual(open(r["backup"]).read(), "hello")
 
     def test_write_cannot_touch_git_or_secrets(self):
@@ -73,6 +74,27 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(c.check_server("http://localhost:3000/"), "http://localhost:3000")
         self.assertEqual(c.check_server("https://darko.example.com"), "https://darko.example.com")
 
+
+    def test_write_does_not_follow_preexisting_backup_symlink(self):
+        self.cfg["enabled_ops"].append("write_file")
+        outside = os.path.join(self.tmp, "outside.txt")
+        open(outside, "w").write("do not overwrite")
+        backup_link = self.f + ".darko.bak"
+        try:
+            os.symlink(outside, backup_link)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks not available")
+        c.execute({"op": "write_file", "params": {"path": self.f, "content": "new"}}, self.cfg)
+        self.assertEqual(open(outside).read(), "do not overwrite")
+        self.assertEqual(open(self.f).read(), "new")
+
+    def test_write_rejects_large_existing_file_before_backup(self):
+        self.cfg["enabled_ops"].append("write_file")
+        with open(self.f, "wb") as fh:
+            fh.write(b"x" * (c.MAX_BACKUP + 1))
+        with self.assertRaises(ValueError):
+            c.execute({"op": "write_file", "params": {"path": self.f, "content": "new"}}, self.cfg)
+        self.assertEqual(os.path.getsize(self.f), c.MAX_BACKUP + 1)
 
 
     @patch("darko_companion.subprocess.run")
