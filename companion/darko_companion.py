@@ -43,9 +43,22 @@ ALLOWED_OPS = ("ping", "list_dir", "read_file", "git_status", "write_file")
 DEFAULT_ENABLED = ["ping", "list_dir", "read_file", "git_status"]  # write_file must be enabled explicitly
 PARAM_KEYS = {"ping": set(), "list_dir": {"path"}, "read_file": {"path"}, "git_status": {"path"}, "write_file": {"path", "content"}}
 
-SECRET_DIRS = {".ssh", ".git", ".gnupg"}
-SECRET_NAMES = {"credentials", "credentials.json", ".npmrc", ".pypirc", "secrets.json", "id_rsa", "id_ed25519"}
-SECRET_SUFFIXES = (".pem", ".key", ".pfx", ".p12", ".kdbx")
+# Common credential stores and state directories are blocked even when a broad
+# parent folder (for example the user's home directory) is explicitly allowed.
+SECRET_DIRS = {
+    ".ssh", ".git", ".gnupg", ".aws", ".azure", ".kube", ".docker",
+    ".terraform", ".pulumi",
+}
+SECRET_PATHS = {
+    (".config", "gcloud"),
+    (".config", "gh"),
+}
+SECRET_NAMES = {
+    "credentials", "credentials.json", "application_default_credentials.json",
+    ".npmrc", ".pypirc", ".netrc", "secrets.json", "id_rsa", "id_ed25519",
+    "known_hosts", "config.json",
+}
+SECRET_SUFFIXES = (".pem", ".key", ".pfx", ".p12", ".kdbx", ".tfstate", ".tfstate.backup")
 
 
 # ---------- safety helpers ----------
@@ -74,11 +87,17 @@ def resolve_in_roots(path: str, roots: list[str]) -> str:
 def is_secret(real_path: str) -> bool:
     parts = [x.lower() for x in Path(real_path).parts]
     name = parts[-1] if parts else ""
+    has_secret_path = any(
+        tuple(parts[i:i + len(secret_path)]) == secret_path
+        for secret_path in SECRET_PATHS
+        for i in range(max(0, len(parts) - len(secret_path) + 1))
+    )
     return (
         any(p in SECRET_DIRS for p in parts)
+        or has_secret_path
         or name.startswith(".env")
         or name in SECRET_NAMES
-        or name.startswith("id_rsa")
+        or name.startswith(("id_rsa", "id_ed25519"))
         or name.endswith(SECRET_SUFFIXES)
     )
 
@@ -95,10 +114,15 @@ def op_list_dir(cfg: dict, p: dict) -> dict:
     if not os.path.isdir(d):
         raise ValueError("not a folder")
     entries = []
-    for name in sorted(os.listdir(d))[:MAX_LIST]:
+    for name in sorted(os.listdir(d)):
         full = os.path.join(d, name)
+        # Do not expose even filenames or sizes for known credential stores.
+        if is_secret(full):
+            continue
         isdir = os.path.isdir(full)
         entries.append({"name": name, "dir": isdir, "size": None if isdir else os.path.getsize(full)})
+        if len(entries) >= MAX_LIST:
+            break
     return {"path": d, "entries": entries}
 
 

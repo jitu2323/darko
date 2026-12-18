@@ -39,6 +39,41 @@ class CompanionTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             c.execute({"op": "read_file", "params": {"path": env}}, self.cfg)
 
+    def test_cloud_and_developer_credential_stores_protected(self):
+        protected = [
+            os.path.join(self.root, ".aws", "credentials"),
+            os.path.join(self.root, ".kube", "config"),
+            os.path.join(self.root, ".docker", "config.json"),
+            os.path.join(self.root, ".config", "gcloud", "application_default_credentials.json"),
+            os.path.join(self.root, ".config", "gh", "hosts.yml"),
+            os.path.join(self.root, "terraform.tfstate"),
+        ]
+        for path in protected:
+            with self.subTest(path=path):
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write("sensitive")
+                with self.assertRaises(PermissionError):
+                    c.execute({"op": "read_file", "params": {"path": path}}, self.cfg)
+
+    def test_cloud_credential_directories_cannot_be_listed(self):
+        aws = os.path.join(self.root, ".aws")
+        os.makedirs(aws)
+        with self.assertRaises(PermissionError):
+            c.execute({"op": "list_dir", "params": {"path": aws}}, self.cfg)
+
+    def test_directory_listing_hides_secret_entries(self):
+        os.makedirs(os.path.join(self.root, ".aws"))
+        with open(os.path.join(self.root, ".env"), "w", encoding="utf-8") as fh:
+            fh.write("secret")
+        with open(os.path.join(self.root, "visible.txt"), "w", encoding="utf-8") as fh:
+            fh.write("visible")
+        result = c.execute({"op": "list_dir", "params": {"path": self.root}}, self.cfg)
+        names = [entry["name"] for entry in result["entries"]]
+        self.assertIn("visible.txt", names)
+        self.assertNotIn(".aws", names)
+        self.assertNotIn(".env", names)
+
     def test_write_disabled_by_default(self):
         with self.assertRaises(PermissionError):
             c.execute({"op": "write_file", "params": {"path": self.f, "content": "x"}}, self.cfg)
