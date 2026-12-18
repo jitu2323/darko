@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 if ($env:OS -ne "Windows_NT") { throw "Windows 10/11 is required." }
 
 # This branch contains the companion implementation until the consolidated PR is merged.
-$repo = "https://raw.githubusercontent.com/jitu2323/darko/bfbebe1cc0a6e75d9c09ee6c7a3b839caeeda4cb/companion/darko_companion.py"
+$repo = "https://raw.githubusercontent.com/jitu2323/darko/2cd4b732df066b617ec154d42cef4e613fb46128/companion/darko_companion.py"
 $home = Join-Path $env:LOCALAPPDATA "Programs\DARKO"
 $script = Join-Path $home "darko_companion.py"
 New-Item -ItemType Directory -Force -Path $home | Out-Null
