@@ -56,7 +56,7 @@ SECRET_PATHS = {
 SECRET_NAMES = {
     "credentials", "credentials.json", "application_default_credentials.json",
     ".npmrc", ".pypirc", ".netrc", "secrets.json", "id_rsa", "id_ed25519",
-    "known_hosts", "config.json",
+    "known_hosts",
 }
 SECRET_SUFFIXES = (".pem", ".key", ".pfx", ".p12", ".kdbx", ".tfstate", ".tfstate.backup")
 
