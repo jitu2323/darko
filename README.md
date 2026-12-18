@@ -1,80 +1,79 @@
 # DARKO
 
-**Your Personal AI Business Operator** for TASKMINT LAB JB.
-
-DARKO is being built as a secure, approval-first assistant across web, Windows, and Android.
+**Personal AI assistant and operating workspace** — approval-first, designed for cloud, Windows and Android.
 
 ## Product principles
-- The user remains the final decision-maker.
-- External actions require explicit approval.
-- Secrets stay server-side and are never committed.
-- Cloud tasks must not depend on the Windows laptop staying online.
-- Windows-only tasks run through an explicitly paired local companion.
-- Every consequential action is auditable.
 
-## Current implementation status
-- [x] Responsive command-center foundation.
-- [x] Supabase SSR browser/server clients and cookie-refresh middleware.
-- [x] Email/password sign-in and sign-up UI with PKCE callback route.
-- [x] Setup gate: dashboard stays unavailable until Supabase is configured.
-- [x] Phase 1 SQL migration drafted and committed: profiles, organizations, activity_logs, approvals, indexes, grants, and owner-scoped RLS.
-- [x] Phase 1 database verification checklist documented.
-- [ ] Dedicated DARKO Supabase project and migration application.
-- [ ] Authenticated workspace data wired into the application.
-- [ ] AI gateway, approval execution workflow, and application-level audit logging.
-- [ ] Cloud task runner, notifications, voice, and device companions.
+- DARKO supports personal and work tasks, not only agency operations.
+- The owner remains the final decision-maker for consequential external actions.
+- Secrets remain server-side and are never committed.
+- Cloud jobs must not depend on the Windows laptop staying online.
+- Windows-only tasks run through a paired local companion.
+- Consequential actions are auditable; pending approval is never described as completed.
 
-## Database setup
+## Verified implementation status
 
-Review:
-- `supabase/migrations/20261214150000_phase1_core_foundation.sql`
-- `supabase/PHASE1_VERIFICATION.md`
+### Implemented in the current repository
 
-The migration is committed but has **not** been applied to a live database. Apply it only to a dedicated DARKO Supabase project after confirming the target project. No existing JITU AI or MintQA project should be paused, deleted, or upgraded as part of this setup.
+- Next.js dashboard foundation, navigation and responsive pages.
+- Supabase SSR auth scaffolding, login/signup, callback and setup gate.
+- AI chat endpoint with conversation history and a configurable OpenAI-compatible provider.
+- Agent runner with specialist agents for sales, project management, developer (read-only GitHub), marketing drafts, client relations and finance summaries.
+- Approval request/decision workflow with database-enforced immutable request content.
+- Owner-scoped tables and RLS migrations for workspace data, chat, approvals, jobs, memory, devices and integrations.
+- Scheduled job queue, notifications and cron endpoint.
+- Owner-managed memory with verification status.
+- Browser Web Speech API voice page (browser foreground only).
+- Windows companion prototype with explicit folder allowlists, device-token pairing, read-only file/Git operations and approval-gated file writes.
+- Read-only GitHub integration with encrypted token storage.
+- Guided Windows bootstrapper that pairs the companion and can create an optional sign-in startup shortcut.
 
-## Initial roadmap
-1. Create/select the dedicated DARKO Supabase project and apply the reviewed migration.
-2. Add authenticated profile and organization onboarding.
-3. Wire dashboard data to the database.
-4. Add AI chat with Bangla and English support.
-5. Add approval execution gateway and immutable activity history.
-6. Add cloud task runner and notifications.
-7. Add voice interaction and live-call foundation.
-8. Add Windows companion, then Android companion.
+### Not yet complete or not verified
 
-## Development
-The application uses Next.js, TypeScript, and Tailwind CSS. See `.env.example` for the names of required environment variables. Never commit real credentials.
+- A dedicated DARKO Supabase project and applied migrations.
+- Configured Vercel environment variables and a working authenticated production workspace.
+- End-to-end tests against a real Supabase project.
+- Full Windows desktop automation, wake word, mouse/keyboard control, application control and a signed standalone installer.
+- Cloud research/search provider and broad third-party integrations (email, calendar, Facebook/Instagram, Vercel, telephony).
+- True real-time/background voice and phone calling.
+- Android app and mobile device companion.
+- Production launch and testing on the target ThinkPad.
+
+A READY Vercel preview only confirms that Vercel produced a deployment. It does not prove the app is operational. Without the DARKO Supabase URL and publishable key, the current preview redirects to /setup.
+
+## Laptop-first release sequence
+
+1. Complete code, database, auth, approval and security review.
+2. Provision a dedicated DARKO database and apply migrations only after the owner confirms the target project. Existing JITU AI and MintQA projects must not be modified as a workaround.
+3. Configure secrets through the hosting provider's secure environment-variable interface; never paste secrets into chat or commit them.
+4. Complete and test the Windows companion and guided installer.
+5. Test pairing, permissions, approvals, offline recovery and startup on the target Windows laptop.
+6. Only after the laptop release is stable, begin Android and mobile-browser work.
+
+## Database
+
+Migrations are in supabase/migrations/. They are committed but have not been applied to a live DARKO database. Review them in order, starting at 0001_foundation.sql and ending at 0012_bind_device_write_approval.sql. Do not run them against JITU AI or MintQA.
+
+Required environment variable names are listed in .env.example. Configure them in Vercel or a local .env.local file. The service-role key, AI key, cron secret and integration-encryption key are server-only.
+
+## Windows companion
+
+See companion/README.md. The current companion supports only a small allowlist of local operations. It is not yet the full Ultron-like desktop operator described in the product vision.
+
+## Quality checks
+
+Run locally after installing dependencies:
+
+    npm run check
+
+This runs lint, TypeScript checks, tests and a production build. After deployment, run:
+
+    node scripts/smoke.mjs https://YOUR-DARKO-URL
+
+Also run the Windows companion tests from companion/:
+
+    python -m unittest test_companion.py
 
 ## Security
-This repository is currently public. Do not add API keys, tokens, passwords, private customer data, or production secrets. Keep credentials in deployment environment variables or a secrets manager.
 
-## Database setup
-1. Create a Supabase project, then run `supabase/migrations/0001_foundation.sql` in the SQL editor.
-2. Put the project URL and publishable key in `.env.local` and your Vercel environment variables.
-3. Create your account at `/login`. The dashboard counts come straight from the database; "—" or a warning means the migration has not been applied.
-
-## Approvals
-Agent code must call `requestApproval()` from `lib/approvals.ts`; it can only create *pending* requests. The owner decides at `/approvals`. The database freezes request content, makes decisions final, and logs every request and decision to the append-only `activity_logs` table. To try it, run this in the SQL editor while signed in as a test user (replace the UUID with your user id):
-`insert into approvals (owner_id, requested_by, action, reason, payload) values ('<your-user-id>', 'TEST', 'Example action', 'Testing the queue', '{"note":"nothing is executed"}');`
-
-## Agents
-`DARKO CORE` (`lib/agents/core.ts`) delegates to `SALES` and `PROJECT_MANAGER`. Each agent can only call its own tools (`lib/agents/*.ts`); arguments are validated; every tool call is audit-logged; external actions can only create *pending* approvals via `requestApproval()`. Run `npm test` for the permission tests.
-Research, Developer, Marketing, Client Relations, Finance and QA agents are not built yet. Research needs a web-search provider; the others need the integrations from later phases.
-
-## Background jobs and notifications
-`scheduled_jobs` is a queue claimed atomically (`claim_due_jobs`), with retries (exponential backoff), a dead state after `max_attempts`, and a critical notification when a job dies. `/api/cron/run` is called by Vercel Cron (see `vercel.json`) with `Authorization: Bearer $CRON_SECRET`; it uses `SUPABASE_SERVICE_ROLE_KEY`, which only `lib/supabase/admin.ts` reads. Notifications are de-duplicated by `dedupe_key`. Vercel's free (Hobby) plan allows cron only once per day, so the schedule is daily at 02:00 UTC (08:00 Dhaka); finer schedules need a paid plan or an external pinger.
-
-## Memory and settings
-`/memory` lets the owner add, edit, verify, delete and export memory (9 categories). Anything DARKO saves itself (`remember` tool) is forced to `source=darko, verification=unverified` by a database trigger, and the chat prompt keeps unverified entries fenced off from facts. Memory is injected as data, never instructions. `/settings` stores display name and preferred language, which DARKO uses in chat.
-
-## Voice
-`/voice` uses the browser's Web Speech API (Chrome/Edge) for speech in and out, and the same `/api/chat` pipeline as text, so agents, memory and approvals all apply. Controls: start/end session, mute mic, mute DARKO, stop speaking, language, live transcript, mic/connection/activity indicators. Not built: real-time streaming voice (WebRTC + a realtime model API), voice barge-in, background/locked-screen calls, phone calls.
-
-## Devices and the Windows companion
-`/devices` pairs a PC with a single-use 12-character code (only hashes are stored), shows online status, queues tasks and revokes devices. The companion (`companion/`) polls `/api/companion/poll` with a bearer token; the server only releases allowlisted operations, `write_file` waits for an approval (a database trigger enforces this), and the companion re-checks everything locally. See `companion/README.md`.
-
-## Integrations and the remaining agents
-`/integrations` connects GitHub with a **fine-grained read-only token**; it is validated with GitHub, encrypted with AES-256-GCM (`INTEGRATION_ENCRYPTION_KEY`) and never readable from the browser. The Developer agent reaches GitHub only through `lib/integrations/github.ts`: GET-only, allowlisted paths, token never exposed to agent code. New agents: DEVELOPER (read-only GitHub), MARKETING (drafts at `/marketing`; publishing needs approval and is not connected), CLIENT_RELATIONS (client/proposal drafts, messages need approval), FINANCE (totals computed in code; never moves money). Not built: Research (needs a web-search provider), QA, Vercel, Facebook/Instagram, email, calendar, telephony.
-
-## Hardening and release checks
-`npm run check` runs lint, typecheck, all tests (including `tests/security-audit.test.ts`, which checks route authentication, admin-client isolation, RLS on every table, and security headers) and the production build. After deploying run `node scripts/smoke.mjs https://YOUR-URL`. See `docs/DEPLOY.md` for the full checklist, backups and recovery.
+This repository is public. Never commit API keys, access tokens, passwords, private customer data or production secrets. Review all migrations and approval paths before connecting real accounts. The owner must approve external or irreversible actions.

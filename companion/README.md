@@ -1,20 +1,36 @@
 # DARKO Windows companion
 
-Lightweight (Python 3.9+, standard library only). Safe to run on a ThinkPad T470 with 8 GB RAM.
+Lightweight Python companion for Windows 10/11. It uses only Python's standard library and is suitable for low-resource PCs such as a ThinkPad T470 with 8 GB RAM.
 
-## Setup
-1. Install Python from python.org (tick "Add to PATH").
-2. Copy `darko_companion.py` to your PC.
-3. In DARKO open **Devices → New pairing code** (single use, 10 minutes).
-4. Register: `python darko_companion.py register --server https://YOUR-DARKO-URL --code XXXX-XXXX-XXXX --name "ThinkPad"`
-5. Allow only the folders you want DARKO to see: `python darko_companion.py allow-root C:\Users\you\projects`
-6. Start it: `python darko_companion.py run`
+## Guided setup
 
-## What it can do
-`ping`, `list_dir`, `read_file`, `git_status` (read-only) are enabled by default. `write_file` is **off** until you run `python darko_companion.py enable-op write_file`, and even then DARKO only sends it after you approved it in the Approval center. It keeps a `.darko.bak` backup of any file it overwrites.
+1. In DARKO, open **Devices → New pairing code**. The code is single-use and expires after 10 minutes.
+2. Download companion/install.ps1 from the repository.
+3. Open PowerShell in the downloaded folder and run:
 
-## What it can never do
-Run arbitrary commands, touch folders you did not allow, follow symlinks out of them, or read/write `.env`, key files, `.ssh` or `.git`. Config and token live in `%APPDATA%\DARKO`. Logs list task names only, never file contents. If the PC is offline, tasks wait on the server and run when it reconnects. To disconnect a PC, press **Revoke** on the Devices page.
+   powershell -ExecutionPolicy Bypass -File .\install.ps1
+
+4. The bootstrapper checks for Python 3.9+. If it is missing, it attempts a per-user Python 3.12 installation through Windows Package Manager (winget).
+5. Enter the DARKO server URL and pairing code when prompted. You may optionally allow one folder and enable startup at sign-in.
+
+If winget is unavailable, install Python 3.9+ from https://www.python.org/downloads/ and rerun the script. Package-manager policy can vary by PC.
+
+## Capabilities
+
+- ping, list_dir, read_file and git_status are enabled by default.
+- File access is limited to folders explicitly allowed by the owner.
+- write_file is disabled by default. Enabling it locally is not enough: DARKO must also release the task after the owner approves it.
+- Overwritten files receive a .darko.bak backup.
+- The companion polls the cloud queue. Cloud tasks can wait while the PC is offline; Windows-only tasks require the PC and companion to be running.
+
+## Security limits
+
+The companion has no arbitrary shell-command operation. It rejects paths outside allowed roots, symlink escapes, and common secret paths/files (.env, .ssh, .git, key files). Its device token is stored under %APPDATA%\DARKO; revoke the device in DARKO before deleting the local folder.
+
+This is still a limited file/Git companion—not a full desktop automation agent. It does not yet control the mouse/keyboard, launch and operate arbitrary apps, provide a wake word, or support background voice calls.
 
 ## Tests
-`python -m unittest test_companion.py`
+
+From this directory, run:
+
+    python -m unittest test_companion.py

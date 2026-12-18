@@ -1,12 +1,12 @@
 # DARKO deploy and recovery checklist
 
 ## 1. Supabase
-1. Free a project slot yourself (do not delete anything you still need), then create the DARKO project.
-2. SQL editor: run `supabase/migrations/0001` to `0009` **in order**, one file at a time. Stop and read any error.
+1. Create a dedicated DARKO project in the organization you select. Do not reuse, pause, delete, or upgrade another project as a workaround; check the quoted cost before proceeding.
+2. SQL editor: run `supabase/migrations/0001` to `0012` **in order**, one file at a time. Stop and read any error.
 3. Auth settings: set the Site URL to your Vercel URL and add `https://YOUR-URL/auth/callback` as a redirect URL.
 4. Copy: Project URL, publishable key, service role key (secret).
 
-## 2. Vercel environment variables (Production)
+Before configuring production, also review `supabase/SECURITY_VERIFICATION.md` and complete the two-user isolation and approval/device tests on a dedicated test project.\n\n## 2. Vercel environment variables (Production)
 | Name | Notes |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | public, safe in the browser |
