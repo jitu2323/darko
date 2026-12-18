@@ -130,6 +130,15 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(open(outside).read(), "do not overwrite")
         self.assertEqual(open(self.f).read(), "new")
 
+    @patch("darko_companion.tempfile.mkstemp", side_effect=OSError("disk unavailable"))
+    def test_write_cleans_backup_when_temp_creation_fails(self, mkstemp):
+        self.cfg["enabled_ops"].append("write_file")
+        with self.assertRaisesRegex(OSError, "disk unavailable"):
+            c.execute({"op": "write_file", "params": {"path": self.f, "content": "new"}}, self.cfg)
+        self.assertEqual(open(self.f, encoding="utf-8").read(), "hello")
+        leftovers = [name for name in os.listdir(self.root) if ".darko." in name or name.startswith(".darko-")]
+        self.assertEqual(leftovers, [])
+
     def test_write_rejects_large_existing_file_before_backup(self):
         self.cfg["enabled_ops"].append("write_file")
         with open(self.f, "wb") as fh:
