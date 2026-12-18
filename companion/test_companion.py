@@ -56,6 +56,13 @@ class CompanionTests(unittest.TestCase):
                 with self.assertRaises(PermissionError):
                     c.execute({"op": "read_file", "params": {"path": path}}, self.cfg)
 
+    def test_ordinary_config_json_is_not_misclassified_as_secret(self):
+        config = os.path.join(self.root, "config.json")
+        with open(config, "w", encoding="utf-8") as fh:
+            fh.write('{"theme":"light"}')
+        result = c.execute({"op": "read_file", "params": {"path": config}}, self.cfg)
+        self.assertEqual(result["content"], '{"theme":"light"}')
+
     def test_cloud_credential_directories_cannot_be_listed(self):
         aws = os.path.join(self.root, ".aws")
         os.makedirs(aws)
