@@ -18,6 +18,8 @@ import logging
 import os
 import platform
 import shutil
+import secrets
+import tempfile
 import socket
 import subprocess
 import sys
@@ -33,6 +35,7 @@ LOG_FILE = HOME / "companion.log"
 
 MAX_READ = 100 * 1024
 MAX_WRITE = 200 * 1024
+MAX_BACKUP = 5 * 1024 * 1024
 MAX_LIST = 200
 MAX_OUT = 8000
 
@@ -149,15 +152,39 @@ def op_write_file(cfg: dict, p: dict) -> dict:
         raise ValueError("path is a folder")
     if not os.path.isdir(os.path.dirname(f)):
         raise ValueError("the parent folder does not exist")
-    backed_up = False
+    backed_up = None
     if os.path.exists(f):
-        shutil.copy2(f, f + ".darko.bak")
-        backed_up = True
-    tmp = f + ".darko.tmp"
-    with open(tmp, "wb") as fh:
-        fh.write(data)
-    os.replace(tmp, f)
-    return {"path": f, "bytes": len(data), "backup": f + ".darko.bak" if backed_up else None}
+        original_size = os.path.getsize(f)
+        if original_size > MAX_BACKUP:
+            raise ValueError(f"existing file is larger than {MAX_BACKUP // (1024 * 1024)} MB; refusing to create a large backup")
+        # Create a unique backup exclusively. Never follow or overwrite a pre-existing
+        # .darko.bak symlink/hardlink planted in an allowed directory.
+        backup = f + ".darko." + secrets.token_hex(8) + ".bak"
+        backup_fd = os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(backup_fd, "wb") as dst, open(f, "rb") as src:
+                shutil.copyfileobj(src, dst)
+            backed_up = backup
+        except Exception:
+            try:
+                os.unlink(backup)
+            except OSError:
+                pass
+            raise
+
+    # A random, exclusively-created temp file avoids following a planted .darko.tmp symlink.
+    fd, tmp = tempfile.mkstemp(prefix=".darko-", suffix=".tmp", dir=os.path.dirname(f))
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, f)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return {"path": f, "bytes": len(data), "backup": backed_up}
 
 
 HANDLERS = {"ping": op_ping, "list_dir": op_list_dir, "read_file": op_read_file, "git_status": op_git_status, "write_file": op_write_file}
