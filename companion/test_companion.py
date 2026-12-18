@@ -114,5 +114,38 @@ class CompanionTests(unittest.TestCase):
             self.assertEqual(env["GIT_OPTIONAL_LOCKS"], "0")
             self.assertEqual(env["GIT_TERMINAL_PROMPT"], "0")
 
+    def test_config_save_is_atomic_and_round_trips(self):
+        config_dir = os.path.join(self.tmp, "config")
+        config_file = os.path.join(config_dir, "config.json")
+        old_home, old_file = c.HOME, c.CONFIG_FILE
+        try:
+            c.HOME, c.CONFIG_FILE = c.Path(config_dir), c.Path(config_file)
+            cfg = {
+                "server": "https://darko.example.com",
+                "token": "t" * 43,
+                "allowed_roots": [self.root],
+                "enabled_ops": list(c.DEFAULT_ENABLED),
+            }
+            c.save_config(cfg)
+            self.assertEqual(c.load_config(), cfg)
+            self.assertEqual(os.listdir(config_dir), ["config.json"])
+        finally:
+            c.HOME, c.CONFIG_FILE = old_home, old_file
+
+    def test_corrupt_config_fails_with_recovery_message(self):
+        config_dir = os.path.join(self.tmp, "broken-config")
+        os.makedirs(config_dir)
+        config_file = os.path.join(config_dir, "config.json")
+        with open(config_file, "w", encoding="utf-8") as fh:
+            fh.write("{not valid json")
+        old_home, old_file = c.HOME, c.CONFIG_FILE
+        try:
+            c.HOME, c.CONFIG_FILE = c.Path(config_dir), c.Path(config_file)
+            with self.assertRaisesRegex(SystemExit, "config is unreadable"):
+                c.load_config()
+        finally:
+            c.HOME, c.CONFIG_FILE = old_home, old_file
+
+
 if __name__ == "__main__":
     unittest.main()

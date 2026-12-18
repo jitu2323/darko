@@ -209,16 +209,46 @@ def execute(task: dict, cfg: dict) -> dict:
 def load_config() -> dict:
     if not CONFIG_FILE.exists():
         raise SystemExit("Not registered yet. Run: darko_companion.py register --server URL --code CODE")
-    return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+    try:
+        cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise SystemExit("DARKO config is unreadable. Re-run device registration or restore config.json.") from exc
+    if not isinstance(cfg, dict):
+        raise SystemExit("DARKO config is invalid. Re-run device registration.")
+    server, token = cfg.get("server"), cfg.get("token")
+    roots, enabled = cfg.get("allowed_roots"), cfg.get("enabled_ops")
+    if not isinstance(server, str) or not isinstance(token, str) or not 32 <= len(token) <= 100:
+        raise SystemExit("DARKO config is missing valid server credentials. Re-register this device.")
+    try:
+        check_server(server)
+    except SystemExit as exc:
+        raise SystemExit("DARKO config has an invalid server URL. Re-register this device.") from exc
+    if not isinstance(roots, list) or any(not isinstance(root, str) or not root for root in roots):
+        raise SystemExit("DARKO config has an invalid folder allowlist.")
+    if not isinstance(enabled, list) or any(op not in ALLOWED_OPS for op in enabled):
+        raise SystemExit("DARKO config has an invalid operation allowlist.")
+    return cfg
 
 
 def save_config(cfg: dict) -> None:
     HOME.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    fd, tmp = tempfile.mkstemp(prefix=".config-", suffix=".tmp", dir=str(HOME))
     try:
-        os.chmod(CONFIG_FILE, 0o600)  # best effort; on Windows the file stays in your user profile
-    except OSError:
-        pass
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(cfg, fh, indent=2)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, CONFIG_FILE)
+        try:
+            os.chmod(CONFIG_FILE, 0o600)  # best effort; Windows ACLs remain inherited from the user profile
+        except OSError:
+            pass
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 # ---------- network ----------
