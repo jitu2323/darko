@@ -114,10 +114,15 @@ def op_list_dir(cfg: dict, p: dict) -> dict:
     if not os.path.isdir(d):
         raise ValueError("not a folder")
     entries = []
-    for name in sorted(os.listdir(d))[:MAX_LIST]:
+    for name in sorted(os.listdir(d)):
         full = os.path.join(d, name)
+        # Do not expose even filenames or sizes for known credential stores.
+        if is_secret(full):
+            continue
         isdir = os.path.isdir(full)
         entries.append({"name": name, "dir": isdir, "size": None if isdir else os.path.getsize(full)})
+        if len(entries) >= MAX_LIST:
+            break
     return {"path": d, "entries": entries}
 
 
