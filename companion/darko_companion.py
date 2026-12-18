@@ -197,16 +197,25 @@ def op_write_file(cfg: dict, p: dict) -> dict:
             raise
 
     # A random, exclusively-created temp file avoids following a planted .darko.tmp symlink.
-    fd, tmp = tempfile.mkstemp(prefix=".darko-", suffix=".tmp", dir=os.path.dirname(f))
+    # If temp-file creation or replacement fails, remove the backup created for this attempt.
+    tmp = None
     try:
+        fd, tmp = tempfile.mkstemp(prefix=".darko-", suffix=".tmp", dir=os.path.dirname(f))
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
         os.replace(tmp, f)
+        tmp = None
     except Exception:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
+        if tmp is not None:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+        if backed_up is not None:
+            try:
+                os.unlink(backed_up)
+            except OSError:
+                pass
         raise
     return {"path": f, "bytes": len(data), "backup": backed_up}
 
