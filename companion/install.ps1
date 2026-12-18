@@ -3,11 +3,11 @@
 $ErrorActionPreference = "Stop"
 if ($env:OS -ne "Windows_NT") { throw "Windows 10/11 is required." }
 
-# Download the tested companion from the latest audited immutable PR commit.
-$repo = "https://raw.githubusercontent.com/jitu2323/darko/388cda542649df897b32d4f97ac46b3c46ee8185/companion/darko_companion.py"
-$installDir = Join-Path $env:LOCALAPPDATA "Programs\DARKO"
-$script = Join-Path $installDir "darko_companion.py"
-New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+# This branch contains the companion implementation until the consolidated PR is merged.
+$repo = "https://raw.githubusercontent.com/jitu2323/darko/2cd4b732df066b617ec154d42cef4e613fb46128/companion/darko_companion.py"
+$home = Join-Path $env:LOCALAPPDATA "Programs\DARKO"
+$script = Join-Path $home "darko_companion.py"
+New-Item -ItemType Directory -Force -Path $home | Out-Null
 
 function Find-Python {
     $candidates = @()
@@ -76,7 +76,7 @@ if ($startup -match "^(y|yes)$") {
     $shortcut = $shell.CreateShortcut($shortcutPath)
     $shortcut.TargetPath = $python
     $shortcut.Arguments = '"' + $script + '" run --interval 30'
-    $shortcut.WorkingDirectory = $installDir
+    $shortcut.WorkingDirectory = $home
     $shortcut.Description = "DARKO local companion"
     $shortcut.Save()
     Write-Host "Startup shortcut created."
@@ -86,4 +86,4 @@ Write-Host ""
 Write-Host "DARKO companion setup finished."
 Write-Host "The companion can access only the folder you allowed."
 Write-Host "To start it now, run: $python $script run"
-Write-Host "To disconnect, revoke this PC in DARKO > Devices, then remove $installDir."
+Write-Host "To disconnect, revoke this PC in DARKO > Devices, then remove $home."
