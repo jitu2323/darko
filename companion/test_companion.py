@@ -62,6 +62,18 @@ class CompanionTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             c.execute({"op": "list_dir", "params": {"path": aws}}, self.cfg)
 
+    def test_directory_listing_hides_secret_entries(self):
+        os.makedirs(os.path.join(self.root, ".aws"))
+        with open(os.path.join(self.root, ".env"), "w", encoding="utf-8") as fh:
+            fh.write("secret")
+        with open(os.path.join(self.root, "visible.txt"), "w", encoding="utf-8") as fh:
+            fh.write("visible")
+        result = c.execute({"op": "list_dir", "params": {"path": self.root}}, self.cfg)
+        names = [entry["name"] for entry in result["entries"]]
+        self.assertIn("visible.txt", names)
+        self.assertNotIn(".aws", names)
+        self.assertNotIn(".env", names)
+
     def test_write_disabled_by_default(self):
         with self.assertRaises(PermissionError):
             c.execute({"op": "write_file", "params": {"path": self.f, "content": "x"}}, self.cfg)
