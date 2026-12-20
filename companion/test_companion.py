@@ -75,6 +75,16 @@ class CompanionTests(unittest.TestCase):
 
 
 
+    @patch("darko_companion.urllib.request.urlopen")
+    def test_api_sends_vercel_bypass_header_without_putting_it_in_url(self, urlopen):
+        response = urlopen.return_value.__enter__.return_value
+        response.read.return_value = b'{"ok": true}'
+        c.api("https://darko.example", "/api/companion/poll", token="device-token", vercel_bypass="preview-secret")
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.get_header("X-vercel-protection-bypass"), "preview-secret")
+        self.assertEqual(request.get_header("Authorization"), "Bearer device-token")
+        self.assertNotIn("preview-secret", request.full_url)
+
     @patch("darko_companion.subprocess.run")
     def test_git_status_disables_external_helpers_and_ambient_config(self, run):
         run.return_value = subprocess.CompletedProcess(args=["git"], returncode=0, stdout="", stderr="")
