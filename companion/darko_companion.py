@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-DARKO Windows companion. Standard library only (Python 3.9+), no heavy dependencies.
+DARKO Windows companion. Standard library only (Python 3.10+), no heavy dependencies.
 
 Safety model
   * Only a fixed allowlist of operations exists. There is NO "run any command" operation.
@@ -204,10 +204,12 @@ def check_server(url: str) -> str:
     return url.rstrip("/")
 
 
-def api(server: str, path: str, token: str | None = None, body: dict | None = None) -> dict:
+def api(server: str, path: str, token: str | None = None, body: dict | None = None, vercel_bypass: str | None = None) -> dict:
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
+    if vercel_bypass:
+        headers["x-vercel-protection-bypass"] = vercel_bypass
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(check_server(server) + path, data=data, headers=headers, method="POST" if data is not None else "GET")
     with urllib.request.urlopen(req, timeout=20) as r:
@@ -218,10 +220,11 @@ def api(server: str, path: str, token: str | None = None, body: dict | None = No
 def cmd_register(a: argparse.Namespace) -> None:
     server = check_server(a.server)
     try:
-        res = api(server, "/api/companion/register", body={"code": a.code, "name": a.name, "platform": platform.system()})
+        vercel_bypass = os.environ.pop("DARKO_VERCEL_BYPASS", "").strip() or None
+        res = api(server, "/api/companion/register", body={"code": a.code, "name": a.name, "platform": platform.system()}, vercel_bypass=vercel_bypass)
     except urllib.error.HTTPError as e:
         raise SystemExit(f"Registration failed ({e.code}). The code may be wrong, used, or expired (they last 10 minutes).")
-    save_config({"server": server, "token": res["token"], "allowed_roots": [], "enabled_ops": DEFAULT_ENABLED})
+    save_config({"server": server, "token": res["token"], "vercel_bypass": vercel_bypass, "allowed_roots": [], "enabled_ops": DEFAULT_ENABLED})
     print("Registered. Next: allow a folder, e.g.  darko_companion.py allow-root C:\\Users\\you\\projects")
 
 
@@ -256,7 +259,7 @@ def cmd_run(a: argparse.Namespace) -> None:
     print(f"DARKO companion running. Polling every {a.interval}s. Press Ctrl+C to stop.")
     while True:
         try:
-            tasks = api(cfg["server"], "/api/companion/poll", cfg["token"]).get("tasks", [])
+            tasks = api(cfg["server"], "/api/companion/poll", cfg["token"], vercel_bypass=cfg.get("vercel_bypass")).get("tasks", [])
             delay = a.interval
             for t in tasks:
                 try:
@@ -264,7 +267,7 @@ def cmd_run(a: argparse.Namespace) -> None:
                 except Exception as e:  # report every failure back, never crash the loop
                     result, ok, err = None, False, str(e)[:400]
                 logging.info("task %s op=%s ok=%s", t.get("id"), t.get("op"), ok)  # never log file contents
-                api(cfg["server"], "/api/companion/result", cfg["token"], {"task_id": t["id"], "ok": ok, "result": result, "error": err})
+                api(cfg["server"], "/api/companion/result", cfg["token"], {"task_id": t["id"], "ok": ok, "result": result, "error": err}, vercel_bypass=cfg.get("vercel_bypass"))
         except urllib.error.HTTPError as e:
             if e.code == 401:
                 raise SystemExit("This device was revoked or its token is invalid. Re-register it.")
