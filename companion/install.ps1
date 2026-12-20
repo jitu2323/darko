@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 if ($env:OS -ne "Windows_NT") { throw "Windows 10/11 is required." }
 
 # Download the tested companion from the latest audited immutable PR commit.
-$repo = "https://raw.githubusercontent.com/jitu2323/darko/388cda542649df897b32d4f97ac46b3c46ee8185/companion/darko_companion.py"
+$repo = "https://raw.githubusercontent.com/jitu2323/darko/a1226d62279074195a055956ddfeb1cef2f24e48/companion/darko_companion.py"
 $installDir = Join-Path $env:LOCALAPPDATA "Programs\DARKO"
 $script = Join-Path $installDir "darko_companion.py"
 New-Item -ItemType Directory -Force -Path $installDir | Out-Null
@@ -37,11 +37,11 @@ $python = Find-Python
 if (-not $python) {
     $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
     if (-not $winget) {
-        throw "Python 3.9+ is required. Install it from https://www.python.org/downloads/ and rerun this installer."
+        throw "Python 3.10+ is required. Install it from https://www.python.org/downloads/ and rerun this installer."
     }
     Write-Host "Installing Python 3.12..."
     & $winget.Source install --id Python.Python.3.12 --exact --scope user --silent --accept-package-agreements --accept-source-agreements
-    if ($LASTEXITCODE -ne 0) { throw "Python installation failed. Install Python 3.9+ manually and rerun." }
+    if ($LASTEXITCODE -ne 0) { throw "Python installation failed. Install Python 3.10+ manually and rerun." }
     $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
     $python = Find-Python
 }
@@ -55,11 +55,19 @@ $server = Read-Host "DARKO server URL (for example, https://your-darko-domain)"
 if ([string]::IsNullOrWhiteSpace($server)) { throw "A DARKO server URL is required." }
 $code = Read-Host "One-time pairing code from DARKO > Devices"
 if ([string]::IsNullOrWhiteSpace($code)) { throw "A pairing code is required." }
-$name = if ($env:COMPUTERNAME) { $env:COMPUTERNAME } else { "Windows PC" }
-
-Write-Host "Pairing this PC with DARKO..."
-& $python $script register --server $server --code $code --name $name
-if ($LASTEXITCODE -ne 0) { throw "Pairing failed. Generate a new code in DARKO and rerun." }
+Write-Host "If this Preview is protected by Vercel, paste the bypass secret from its access link."
+$secureBypass = Read-Host "Vercel Preview bypass secret (leave blank if not required)" -AsSecureString
+$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureBypass)
+try {
+    $env:DARKO_VERCEL_BYPASS = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+    $name = if ($env:COMPUTERNAME) { $env:COMPUTERNAME } else { "Windows PC" }
+    Write-Host "Pairing this PC with DARKO..."
+    & $python $script register --server $server --code $code --name $name
+    if ($LASTEXITCODE -ne 0) { throw "Pairing failed. Check the server URL, bypass secret and pairing code; generate a new code before retrying." }
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    Remove-Item Env:DARKO_VERCEL_BYPASS -ErrorAction SilentlyContinue
+}
 
 $root = Read-Host "Optional: folder DARKO may access (press Enter to skip)"
 if (-not [string]::IsNullOrWhiteSpace($root)) {
