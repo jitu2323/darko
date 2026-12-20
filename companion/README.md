@@ -10,10 +10,10 @@ Lightweight Python companion for Windows 10/11. It uses only Python's standard l
 
    powershell -ExecutionPolicy Bypass -File .\install.ps1
 
-4. The bootstrapper checks for Python 3.9+. If it is missing, it attempts a per-user Python 3.12 installation through Windows Package Manager (winget).
-5. Enter the DARKO server URL and pairing code when prompted. You may optionally allow one folder and enable startup at sign-in.
+4. The bootstrapper checks for Python 3.10+. If it is missing, it attempts a per-user Python 3.12 installation through Windows Package Manager (winget).
+5. Enter the DARKO server URL and one-time pairing code when prompted. If the Preview has Vercel protection enabled, also paste the bypass secret from the access link; the installer accepts it as a secure prompt and stores it in the local companion config. You may optionally allow one folder and enable startup at sign-in.
 
-If winget is unavailable, install Python 3.9+ from https://www.python.org/downloads/ and rerun the script. Package-manager policy can vary by PC.
+If winget is unavailable, install Python 3.10+ from https://www.python.org/downloads/ and rerun the script. Package-manager policy can vary by PC.
 
 ## Capabilities
 
@@ -26,6 +26,8 @@ If winget is unavailable, install Python 3.9+ from https://www.python.org/downlo
 ## Security limits
 
 The companion has no arbitrary shell-command operation. It rejects paths outside allowed roots, symlink escapes, and common secret paths/files (.env, .ssh, .git, key files). Its device token is stored under %APPDATA%\DARKO; revoke the device in DARKO before deleting the local folder.
+
+The Vercel bypass secret is a sensitive access credential. Do not share it. It only bypasses Vercel's outer Preview gate; DARKO's device bearer token still authenticates each companion API request. If the bypass expires or is revoked, the companion cannot reach the protected Preview until a replacement is configured.
 
 This is still a limited file/Git companion—not a full desktop automation agent. It does not yet control the mouse/keyboard, launch and operate arbitrary apps, provide a wake word, or support background voice calls.
 
