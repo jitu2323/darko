@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Bot, LoaderCircle, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { safeInternalRedirect } from "@/lib/auth/redirect";
 
 function LoginForm() {
   const router = useRouter();
@@ -38,7 +39,7 @@ function LoginForm() {
       setMessage("Account created. Check your email to confirm your address, then sign in.");
       return;
     }
-    router.replace(searchParams.get("next") || "/");
+    router.replace(safeInternalRedirect(searchParams.get("next")));
     router.refresh();
   }
 
