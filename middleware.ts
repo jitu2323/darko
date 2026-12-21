@@ -1,6 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+function redirectWithSessionCookies(destination: URL, source: NextResponse) {
+  const response = NextResponse.redirect(destination);
+  source.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+  for (const name of ["cache-control", "expires", "pragma"]) {
+    const value = source.headers.get(name);
+    if (value) response.headers.set(name, value);
+  }
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -35,15 +45,15 @@ export async function middleware(request: NextRequest) {
   if ((error || !data?.claims) && !isPublicRoute) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/login";
-    destination.searchParams.set("next", request.nextUrl.pathname);
-    return NextResponse.redirect(destination);
+    destination.searchParams.set("next", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+    return redirectWithSessionCookies(destination, response);
   }
 
   if (data?.claims && request.nextUrl.pathname.startsWith("/login")) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/";
     destination.search = "";
-    return NextResponse.redirect(destination);
+    return redirectWithSessionCookies(destination, response);
   }
 
   return response;
